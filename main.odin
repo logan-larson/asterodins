@@ -6,8 +6,6 @@ import la "core:math/linalg"
 Vec2 :: [2]f32
 
 apply_rotation :: proc(origin, pos: Vec2, dir: f32) -> Vec2 {
-    // x_rot : f32 = (pos.x * la.cos(dir)) - (pos.y * la.sin(dir))
-    // y_rot : f32 = (pos.x * la.sin(dir)) + (pos.y * la.cos(dir))
     x_rot : f32 = (origin.x + ((pos.x - origin.x) * la.cos(dir))) - ((pos.y - origin.y) * la.sin(dir))
     y_rot : f32 = (origin.y + ((pos.x - origin.x) * la.sin(dir))) + ((pos.y - origin.y) * la.cos(dir))
 
@@ -17,9 +15,9 @@ apply_rotation :: proc(origin, pos: Vec2, dir: f32) -> Vec2 {
 draw_player :: proc(pos: Vec2, dir: f32) {
     player_color : rl.Color = {10, 10, 245, 255}
 
-    p1 : Vec2 = {pos.x, (pos.y - 20)}
-    p2 : Vec2 = {(pos.x - 10), (pos.y + 10)}
-    p3 : Vec2 = {(pos.x + 10), (pos.y + 10)}
+    p1 : Vec2 = {(pos.x + 40), pos.y}
+    p2 : Vec2 = {(pos.x - 20), (pos.y - 20)}
+    p3 : Vec2 = {(pos.x - 20), (pos.y + 20)}
 
     p1_rot : Vec2 = apply_rotation(pos, p1, dir)
     p2_rot : Vec2 = apply_rotation(pos, p2, dir)
@@ -28,16 +26,22 @@ draw_player :: proc(pos: Vec2, dir: f32) {
     rl.DrawTriangle(p1_rot, p2_rot, p3_rot, player_color)
 }
 
-
 main :: proc() {
     rl.InitWindow(1280, 720, "Asterodins")
     defer rl.CloseWindow()
 
-    player_pos: [2]f32 = {640, 320}
-    player_dir: f32 = 0
+    rl.SetTargetFPS(60)
 
-    player_speed: f32 = 10
-    player_rot_speed: f32 = 10
+    player_pos: [2]f32 = {640, 320}
+    player_dir_deg: f32 = 0
+    player_dir: f32 = 0
+    player_vel: Vec2 = {0, 0}
+    player_force_dir: Vec2 = {0, 0}
+
+    player_speed: f32 = 100
+    player_accel: f32 = 10
+    player_rot_speed: f32 = 100
+
 
     for !rl.WindowShouldClose() {
         // Gather Input 
@@ -57,15 +61,27 @@ main :: proc() {
         }
 
         // Update State
-        player_dir += input.x * player_rot_speed * rl.GetFrameTime()
-        player_pos += la.normalize0(input) * player_speed * rl.GetFrameTime()
+        player_dir_deg += input.x * player_rot_speed * rl.GetFrameTime()
+        player_dir = la.to_radians(player_dir_deg)
+
+        player_force_dir.x = -input.y * la.cos(player_dir)
+        player_force_dir.y = -input.y * la.sin(player_dir)  
+
+        player_vel += player_force_dir
+        player_vel = la.normalize0(player_vel) * player_speed * rl.GetFrameTime()
+
+        player_pos += player_vel
 
         // Render
         rl.BeginDrawing()
         rl.ClearBackground({15, 15, 30, 255})
 
+        rl.DrawGrid(20, 100)
+
         draw_player(player_pos, player_dir)
 
+        draw_debug()
+        
         rl.EndDrawing()
     }
 
