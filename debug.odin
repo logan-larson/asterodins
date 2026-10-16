@@ -14,22 +14,21 @@ import rl "vendor:raylib"
 // Having min max attached to values would be cool too to see a progress bar style UI for ranges
 // draw_panel :: proc(x, y: i32, 
 
-DebugType :: enum { BOOL, INT, FLOAT, STRING }
 
-// TODO: utilize the union type for this
-DebugValue :: struct {
-    str_value : string,
-    int_value : i32,
-    float_value : f32,
-    bool_value : bool,
+DebugValue :: union {
+    string,
+    i32,
+    f32,
+    bool,
+}
 
-    type : DebugType,
-
-    label : string
+DebugStatement :: struct {
+    label : string,
+    value: DebugValue,
 }
 
 
-draw_debug :: proc(vals: ..DebugValue) {
+draw_debug :: proc(vals: ..DebugStatement) {
     rl.DrawFPS(10, 10)
 // Panel test
     rl.DrawRectangle(10, 40, 250, i32(50 * len(vals)), rl.GRAY)
@@ -38,14 +37,14 @@ draw_debug :: proc(vals: ..DebugValue) {
         text: string
         buf: [8]byte
 
-        switch vals[i].type {
-        case .BOOL:
-            text = strconv.write_bool(buf[:], vals[i].bool_value)
-        case .INT:
-            text = strconv.write_int(buf[:], i64(vals[i].int_value), 10)
-        case .FLOAT:
-            text = strconv.write_float(buf[:], f64(vals[i].float_value), 'f', 2, 32)
-        case .STRING:
+        switch v in vals[i].value {
+        case bool:
+            text = strconv.write_bool(buf[:], v)
+        case i32:
+            text = strconv.write_int(buf[:], i64(v), 10)
+        case f32:
+            text = strconv.write_float(buf[:], f64(v), 'f', 2, 32)
+        case string:
             //text = vals[i].str_value // TODO: I think we need a pointer to a string here because it might be more than 4 bytes
             fmt.println("Strings not handled in draw debug yet")
             return

@@ -93,10 +93,9 @@ main :: proc() {
         draw_player(player_pos, player_dir)
 
         // TODO: draw components of velocity vector
-        debug_velocity: DebugValue = {
-            float_value = la.length(player_vel),
-            type = DebugType.FLOAT,
+        debug_velocity: DebugStatement = {
             label = "Velocity: ",
+            value = f32(la.length(player_vel)),
         }
 
         draw_debug(debug_velocity)
