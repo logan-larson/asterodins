@@ -14,15 +14,16 @@ import rl "vendor:raylib"
 // Having min max attached to values would be cool too to see a progress bar style UI for ranges
 // draw_panel :: proc(x, y: i32, 
 
-Type :: enum { BOOL, INT, FLOAT, STRING }
+DebugType :: enum { BOOL, INT, FLOAT, STRING }
 
+// TODO: utilize the union type for this
 DebugValue :: struct {
     str_value : string,
     int_value : i32,
     float_value : f32,
     bool_value : bool,
 
-    type : Type,
+    type : DebugType,
 
     label : string
 }
@@ -38,13 +39,13 @@ draw_debug :: proc(vals: ..DebugValue) {
         buf: [8]byte
 
         switch vals[i].type {
-        case Type.BOOL:
+        case .BOOL:
             text = strconv.write_bool(buf[:], vals[i].bool_value)
-        case Type.INT:
+        case .INT:
             text = strconv.write_int(buf[:], i64(vals[i].int_value), 10)
-        case Type.FLOAT:
+        case .FLOAT:
             text = strconv.write_float(buf[:], f64(vals[i].float_value), 'f', 2, 32)
-        case Type.STRING:
+        case .STRING:
             //text = vals[i].str_value // TODO: I think we need a pointer to a string here because it might be more than 4 bytes
             fmt.println("Strings not handled in draw debug yet")
             return

@@ -2,6 +2,7 @@ package main
 
 import rl "vendor:raylib"
 import la "core:math/linalg"
+import "core:math"
 
 Vec2 :: [2]f32
 
@@ -38,9 +39,11 @@ main :: proc() {
     player_vel: Vec2 = {0, 0}
     player_force_dir: Vec2 = {0, 0}
 
-    player_speed: f32 = 100
+    player_speed: f32 = 7
     player_accel: f32 = 10
+    player_fric: f32 = 5
     player_rot_speed: f32 = 100
+    player_max_vel: f32 = 5
 
 
     for !rl.WindowShouldClose() {
@@ -48,10 +51,10 @@ main :: proc() {
         input: [2]f32
 
         if rl.IsKeyDown(.UP) {
-            input.y -= 1
+            input.y += 1
         }
         if rl.IsKeyDown(.DOWN) {
-            input.y += 1
+            input.y -= 1
         }
         if rl.IsKeyDown(.LEFT) {
             input.x -= 1
@@ -60,15 +63,24 @@ main :: proc() {
             input.x += 1
         }
 
-        // Update State
-        player_dir_deg += input.x * player_rot_speed * rl.GetFrameTime()
+        // Update State - Simulate
+        player_dir_offset := input.x * player_rot_speed * rl.GetFrameTime() // Calc the amount in degrees the player should rotate
+        player_dir_deg += player_dir_offset // apply offset to accumulated player rotation
         player_dir = la.to_radians(player_dir_deg)
 
-        player_force_dir.x = -input.y * la.cos(player_dir)
-        player_force_dir.y = -input.y * la.sin(player_dir)  
+        player_force_dir.x = input.y * la.cos(player_dir)
+        player_force_dir.y = input.y * la.sin(player_dir)
 
-        player_vel += player_force_dir
-        player_vel = la.normalize0(player_vel) * player_speed * rl.GetFrameTime()
+        player_vel += player_force_dir * player_speed * rl.GetFrameTime()
+
+        // Cap player velocity
+        player_vel_mag := la.length(player_vel)
+        if player_vel_mag > player_max_vel {
+            // normalize the player velocity and multiply by max to clamp
+            player_vel = la.normalize(player_vel) * player_max_vel
+        }
+
+        // Apply friction when no input is held
 
         player_pos += player_vel
 
@@ -80,7 +92,14 @@ main :: proc() {
 
         draw_player(player_pos, player_dir)
 
-        draw_debug()
+        // TODO: draw components of velocity vector
+        debug_velocity: DebugValue = {
+            float_value = la.length(player_vel),
+            type = DebugType.FLOAT,
+            label = "Velocity: ",
+        }
+
+        draw_debug(debug_velocity)
         
         rl.EndDrawing()
     }

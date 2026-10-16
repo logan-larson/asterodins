@@ -2,11 +2,11 @@
 Foundations
 
 - [x] Drawing player
-- [-] Moving player with arrow keys (W/Up = forward, S/Down = backward)
+- [x] Moving player with arrow keys (W/Up = forward, S/Down = backward)
 - [ ] Orienting player with mouse or keys (A/D, Left/Right)
-    - [ ] arrow keys
+    - [x] arrow keys
     - [ ] mouse
-- [ ] Giving player velocity for momentum based movement
+- [x] Giving player velocity for momentum based movement
 - [ ] Shooting
     - [ ] detect mouse click or space
     - [ ] spawn laser
