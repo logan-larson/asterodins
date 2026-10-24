@@ -76,10 +76,14 @@ draw_player :: proc(pos: Vec2, dir: f32, thruster: f32) {
     p3 : Vec2 = {(pos.x - 20), (pos.y + 25)}
     p4 : Vec2 = {(pos.x - 5), pos.y}
 
+    tp5 : Vec2 = {((pos.x - 5) - thruster), pos.y}
+
     p1_rot : Vec2 = apply_rotation(pos, p1, dir)
     p2_rot : Vec2 = apply_rotation(pos, p2, dir)
     p3_rot : Vec2 = apply_rotation(pos, p3, dir)
     p4_rot : Vec2 = apply_rotation(pos, p4, dir)
+
+    tp5_rot : Vec2 = apply_rotation(pos, tp5, dir)
 
     //rl.DrawTriangle(p1_rot, p2_rot, p3_rot, player_color)
     l1: Line = {p1_rot, p2_rot}
@@ -93,13 +97,16 @@ draw_player :: proc(pos: Vec2, dir: f32, thruster: f32) {
     rl.DrawCircleV(p3_rot, 2.5, player_color)
     rl.DrawCircleV(p4_rot, 2.5, player_color)
 
-    /*
     if thruster > 0 {
-        t1: Vec2 = (p2_rot + p4_rot) / 2
-        t2: Vec2 = (p3_rot + p4_rot) / 2
-        t3: Vec2 = p4_rot - 
+        t1: Vec2 = {(p2_rot.x + p4_rot.x) / 2, (p2_rot.y + p4_rot.y) / 2}
+        t2: Vec2 = {(p3_rot.x + p4_rot.x) / 2, (p3_rot.y + p4_rot.y) / 2}
+
+        tl1: Line = {t1, tp5_rot}
+        tl2: Line = {t2, tp5_rot}
+
+        draw_lines(tl1, tl2, color = player_color)
+        rl.DrawCircleV(tp5_rot, 2.5, player_color)
     }
-    */
 }
 
 draw_lines :: proc(lines: ..Line, thickness: f32 = 5, color: rl.Color = {255, 255, 255, 255}) {
@@ -214,6 +221,9 @@ main :: proc() {
     player_fric: f32 = 5
     player_rot_speed: f32 = 100
     player_max_vel: f32 = 5
+    player_max_thruster: f32 = 60
+
+    player_thruster: f32 = 0
 
     bullets: [100]Bullet
     bullet_vel : f32 = 20
@@ -345,8 +355,21 @@ main :: proc() {
 
         draw_grid()
 
-        thruster := math.abs(input.y)
-        draw_player(player_pos, player_dir, thruster)
+        if input.y > 0 {
+            player_thruster += 15 
+        } else { 
+            player_thruster -= 15 
+        }
+
+        if player_thruster < 0 {
+            player_thruster = 0
+        }
+
+        if player_thruster > player_max_thruster {
+            player_thruster = player_max_thruster
+        }
+
+        draw_player(player_pos, player_dir, player_thruster)
 
         for &b in bullets {
             if b.active {
