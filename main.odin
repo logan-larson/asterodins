@@ -31,6 +31,7 @@ Asteroid :: struct {
     dir: f32,
     active: bool,
     size: f32,
+    seed: u64,
 }
 
 apply_rotation :: proc(origin, pos: Vec2, dir: f32) -> Vec2 {
@@ -132,15 +133,48 @@ draw_bullet :: proc {
     draw_bullet_struct,
 }
 
-draw_asteroid_raw :: proc(pos: Vec2, vel: Vec2, dir: f32, size: f32) {
+draw_asteroid_raw :: proc(pos: Vec2, vel: Vec2, dir: f32, size: f32, seed: u64) {
     asteroid_color : rl.Color = {255, 255, 255, 255}
 
-    rl.DrawCircleV(pos, size, asteroid_color)
-    rl.DrawCircleV(pos, size - 5, BG_COLOR)
+    // create seeded generator
+    def_rand_state := rand.create_u64(seed)
+    rand_gen := rand.default_random_generator(&def_rand_state)
+
+    // set points around circle offset by random number
+    points: [8]Vec2
+    lines: [8]Line
+
+    for &p, i in points {
+        deg_offset := f32(i * 45)
+        rad_offset := la.to_radians(deg_offset)
+
+        x_mult := la.cos(rad_offset)
+        y_mult := la.sin(rad_offset)
+
+        circ_offset := rand.float32_range(-20, 20, rand_gen)
+
+        x := x_mult * (size + circ_offset)
+        y := y_mult * (size + circ_offset)
+         
+        p = {pos.x + x, pos.y + y}
+
+        // draw rounded corner
+        rl.DrawCircleV(p, 2.5, rl.WHITE)
+
+        // create lines from points
+        if i > 0 {
+            lines[i] = {points[i-1], p}
+        }
+    }
+
+    lines[0] = {points[0], points[len(points)-1]}
+
+    // draw lines
+    draw_lines(..lines[:])
 }
 
 draw_asteroid_struct :: proc(asteroid: Asteroid) {
-    draw_asteroid_raw(asteroid.pos, asteroid.vel, asteroid.dir, asteroid.size)
+    draw_asteroid_raw(asteroid.pos, asteroid.vel, asteroid.dir, asteroid.size, asteroid.seed)
 }
 
 draw_asteroid :: proc {
@@ -185,7 +219,7 @@ within_screen_bounds :: proc(pos: Vec2, edge_buffer: f32 = 0) -> bool {
     return true
 }
 
-spawn_asteroid :: proc(a: ^Asteroid) {
+spawn_asteroid :: proc(a: ^Asteroid, seed: u64) {
     if a.active == true {
         return
     }
@@ -199,6 +233,8 @@ spawn_asteroid :: proc(a: ^Asteroid) {
     y_vel := rand.float32_range(-2, 2)
     vel_dir : Vec2 = {x_vel, y_vel}
     a.vel = la.normalize(vel_dir) * t
+
+    a.seed = seed
 
     a.active = true
 }
@@ -234,14 +270,14 @@ main :: proc() {
     max_asteroids := 1
 
     num_asteroids_spawned := 0
-    for &a in asteroids {
+    for &a, i in asteroids {
         // Get initial random position withing screen
         // TODO: add buffer around player
         // so asteroids don't spawn inside player
 
         if num_asteroids_spawned < max_asteroids && a.active == false {
             num_asteroids_spawned += 1
-            spawn_asteroid(&a)
+            spawn_asteroid(&a, u64(i))
         } else {
             a.active = false
         }
@@ -319,7 +355,7 @@ main :: proc() {
             }
         }
 
-        for &a in asteroids {
+        for &a, i in asteroids {
             a.pos += a.vel
 
             wrapped_pos := calculate_screen_wrap(a.pos, a.size)
@@ -327,7 +363,7 @@ main :: proc() {
 
             if num_asteroids_spawned < max_asteroids && a.active == false{
                 num_asteroids_spawned += 1
-                spawn_asteroid(&a)
+                spawn_asteroid(&a, u64(i))
             }
 
             // collision detection

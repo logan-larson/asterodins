@@ -1,8 +1,8 @@
 
 2026-10-24
 - [x] grid/blueprint style background
-- [ ] thruster visuals
-- [ ] make asteroids non-uniform in shape
+- [x] thruster visuals
+- [x] make asteroids non-uniform in shape
 if time:
 - [ ] particle system for exploding asteroids
 - [ ] asteroid split mechanic
