@@ -1,6 +1,13 @@
 
-Foundations
+2026-10-24
+- [x] grid/blueprint style background
+- [ ] thruster visuals
+- [ ] make asteroids non-uniform in shape
+if time:
+- [ ] particle system for exploding asteroids
+- [ ] asteroid split mechanic
 
+Prehistoric:
 - [x] Drawing player
 - [x] Moving player with arrow keys (W/Up = forward, S/Down = backward)
 - [x] Orienting player (A/D, Left/Right)
@@ -16,27 +23,22 @@ Foundations
     - [x] spawning
     - [x] velocity
     - [x] bullet collision destroy
+    - [x] make player look like the asteroids
+    - [x] add tail to player
+
+Backlog
+
 
 - [ ] collisions between player and asteroids
-- [ ] asteroid split mechanic
 - [ ] safe spawning zone around player for asteroids
 - [ ] asteroids only spawn off screen
 - [ ] Game Loop
-    - [ ] 
     - [ ] reset game state
 - [ ] laser origin from tip of player
 
 - [ ] Score
     - [ ] increase score for shooting asteroids
     - [ ] max asteroids is based on score
-- [ ] Visuals
-    - [ ] grid/blueprint style background
-    - [ ] make player look like the asteroids
-    - [ ] add tail to player
-    - [ ] thruster visuals
-    - [ ] particle system for exploding asteroids
-    - [ ] make player look handdrawn
-    - [ ] make asteroids non-uniform in shape
 
 - [ ] Mouse input
     - [ ] controls settings menu (keyboard only vs mouse vs controller)

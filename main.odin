@@ -13,6 +13,8 @@ BG_COLOR : rl.Color : {15, 15, 30, 255}
 
 BULLET_LENGTH : f32 = 25
 
+GRID_OFFSET :: 100
+
 Vec2 :: [2]f32
 Line :: [2]Vec2
 
@@ -36,6 +38,34 @@ apply_rotation :: proc(origin, pos: Vec2, dir: f32) -> Vec2 {
     y_rot : f32 = (origin.y + ((pos.x - origin.x) * la.sin(dir))) + ((pos.y - origin.y) * la.cos(dir))
 
     return [2]f32{x_rot, y_rot}
+}
+
+draw_grid :: proc(offset: int = GRID_OFFSET) {
+    num_lines_width := SCREEN_WIDTH / offset
+    num_lines_height := SCREEN_HEIGHT / offset
+
+    init_width_offset := (SCREEN_WIDTH % offset) / 2
+    init_height_offset := (SCREEN_HEIGHT % offset) / 2
+    
+    lines_width := make([dynamic]Line, 0, num_lines_width + 1)
+    lines_height := make([dynamic]Line, 0, num_lines_height + 1)
+
+    for i := 0; i < cap(lines_width); i += 1 {
+        p1: Vec2 = {f32(init_width_offset) + f32(offset * i), 0}
+        p2: Vec2 = {f32(init_width_offset) + f32(offset * i), SCREEN_HEIGHT}
+        l: Line = {p1, p2}
+        append(&lines_width, l)
+    }
+
+    for i := 0; i < cap(lines_height); i += 1 {
+        p1: Vec2 = {0, f32(init_height_offset) + f32(offset * i)}
+        p2: Vec2 = {SCREEN_WIDTH,f32(init_height_offset) + f32(offset * i)}
+        l: Line = {p1, p2}
+        append(&lines_height, l)
+    }
+
+    draw_lines(..lines_width[:], thickness = 1, color = {255, 255, 255, 100})
+    draw_lines(..lines_height[:], thickness = 1, color = {255, 255, 255, 100})
 }
 
 draw_player :: proc(pos: Vec2, dir: f32, thruster: f32) {
@@ -313,7 +343,7 @@ main :: proc() {
         rl.BeginDrawing()
         rl.ClearBackground({15, 15, 30, 255})
 
-        rl.DrawGrid(20, 100)
+        draw_grid()
 
         thruster := math.abs(input.y)
         draw_player(player_pos, player_dir, thruster)
