@@ -3,11 +3,18 @@ package main
 import rl "vendor:raylib"
 import la "core:math/linalg"
 import "core:math/rand"
+import "core:math"
+import "core:fmt"
 
 SCREEN_WIDTH :: 1280
 SCREEN_HEIGHT :: 720
 
+BG_COLOR : rl.Color : {15, 15, 30, 255}
+
+BULLET_LENGTH : f32 = 25
+
 Vec2 :: [2]f32
+Line :: [2]Vec2
 
 Bullet :: struct {
     pos: Vec2,
@@ -31,25 +38,50 @@ apply_rotation :: proc(origin, pos: Vec2, dir: f32) -> Vec2 {
     return [2]f32{x_rot, y_rot}
 }
 
-draw_player :: proc(pos: Vec2, dir: f32) {
-    player_color : rl.Color = {10, 10, 245, 255}
+draw_player :: proc(pos: Vec2, dir: f32, thruster: f32) {
+    player_color : rl.Color = {255, 255, 255, 255}
 
     p1 : Vec2 = {(pos.x + 40), pos.y}
-    p2 : Vec2 = {(pos.x - 20), (pos.y - 20)}
-    p3 : Vec2 = {(pos.x - 20), (pos.y + 20)}
+    p2 : Vec2 = {(pos.x - 20), (pos.y - 25)}
+    p3 : Vec2 = {(pos.x - 20), (pos.y + 25)}
+    p4 : Vec2 = {(pos.x - 5), pos.y}
 
     p1_rot : Vec2 = apply_rotation(pos, p1, dir)
     p2_rot : Vec2 = apply_rotation(pos, p2, dir)
     p3_rot : Vec2 = apply_rotation(pos, p3, dir)
+    p4_rot : Vec2 = apply_rotation(pos, p4, dir)
 
-    rl.DrawTriangle(p1_rot, p2_rot, p3_rot, player_color)
+    //rl.DrawTriangle(p1_rot, p2_rot, p3_rot, player_color)
+    l1: Line = {p1_rot, p2_rot}
+    l2: Line = {p2_rot, p4_rot}
+    l3: Line = {p4_rot, p3_rot}
+    l4: Line = {p3_rot, p1_rot}
+
+    draw_lines(l1, l2, l3, l4, color = player_color)
+    rl.DrawCircleV(p1_rot, 2.5, player_color)
+    rl.DrawCircleV(p2_rot, 2.5, player_color)
+    rl.DrawCircleV(p3_rot, 2.5, player_color)
+    rl.DrawCircleV(p4_rot, 2.5, player_color)
+
+    /*
+    if thruster > 0 {
+        t1: Vec2 = (p2_rot + p4_rot) / 2
+        t2: Vec2 = (p3_rot + p4_rot) / 2
+        t3: Vec2 = p4_rot - 
+    }
+    */
+}
+
+draw_lines :: proc(lines: ..Line, thickness: f32 = 5, color: rl.Color = {255, 255, 255, 255}) {
+    for l in lines {
+        rl.DrawLineEx(l.x, l.y, thickness, color)
+    }
 }
 
 draw_bullet_raw :: proc(pos: Vec2, vel: Vec2, dir: f32) {
     bullet_color : rl.Color = {255, 255, 255, 255}
-    bullet_length : f32 = 25
 
-    p2 : Vec2 = pos + la.normalize(vel) * bullet_length
+    p2 : Vec2 = pos + la.normalize(vel) * BULLET_LENGTH
 
     rl.DrawLineEx(pos, p2, 5, bullet_color)
 }
@@ -67,6 +99,7 @@ draw_asteroid_raw :: proc(pos: Vec2, vel: Vec2, dir: f32, size: f32) {
     asteroid_color : rl.Color = {255, 255, 255, 255}
 
     rl.DrawCircleV(pos, size, asteroid_color)
+    rl.DrawCircleV(pos, size - 5, BG_COLOR)
 }
 
 draw_asteroid_struct :: proc(asteroid: Asteroid) {
@@ -78,23 +111,23 @@ draw_asteroid :: proc {
     draw_asteroid_struct,
 }
 
-calculate_screen_wrap :: proc(pos: Vec2, screen_width, screen_height: f32) -> Vec2 {
+calculate_screen_wrap :: proc(pos: Vec2, edge_buffer: f32 = 0) -> Vec2 {
     wrapped_pos := pos
 
-    if pos.x < 0 {
-        wrapped_pos.x = screen_width
-        wrapped_pos.y = screen_height - pos.y
-    } else if pos.x > screen_width {
-        wrapped_pos.x = 0
-        wrapped_pos.y = screen_height - pos.y
+    if pos.x < 0 - edge_buffer {
+        wrapped_pos.x = SCREEN_WIDTH + edge_buffer
+        wrapped_pos.y = SCREEN_HEIGHT - pos.y
+    } else if pos.x > SCREEN_WIDTH + edge_buffer {
+        wrapped_pos.x = 0 - edge_buffer
+        wrapped_pos.y = SCREEN_HEIGHT - pos.y
     }
 
-    if pos.y < 0 {
-        wrapped_pos.y = screen_height
-        wrapped_pos.x = screen_width - pos.x
-    } else if pos.y > screen_height {
-        wrapped_pos.y = 0
-        wrapped_pos.x = screen_width - pos.x
+    if pos.y < 0 - edge_buffer {
+        wrapped_pos.y = SCREEN_HEIGHT + edge_buffer
+        wrapped_pos.x = SCREEN_WIDTH - pos.x
+    } else if pos.y > SCREEN_HEIGHT + edge_buffer {
+        wrapped_pos.y = 0 - edge_buffer
+        wrapped_pos.x = SCREEN_WIDTH - pos.x
     }
 
     return wrapped_pos
@@ -113,6 +146,24 @@ within_screen_bounds :: proc(pos: Vec2, edge_buffer: f32 = 0) -> bool {
         return false
     }
     return true
+}
+
+spawn_asteroid :: proc(a: ^Asteroid) {
+    if a.active == true {
+        return
+    }
+
+    a.pos = {rand.float32_range(0, SCREEN_WIDTH), rand.float32_range(0, SCREEN_HEIGHT)}
+
+    a.size = rand.float32_range(25, 100)
+    t: f32 = (125 - a.size) / 25
+        
+    x_vel := rand.float32_range(-2, 2)
+    y_vel := rand.float32_range(-2, 2)
+    vel_dir : Vec2 = {x_vel, y_vel}
+    a.vel = la.normalize(vel_dir) * t
+
+    a.active = true
 }
  
 main :: proc() {
@@ -140,19 +191,20 @@ main :: proc() {
     asteroids: [100]Asteroid
     asteroid_min_vel: f32 = 1
     asteroid_max_vel: f32 = 4
+    max_asteroids := 1
+
+    num_asteroids_spawned := 0
     for &a in asteroids {
         // Get initial random position withing screen
         // TODO: add buffer around player
         // so asteroids don't spawn inside player
-        a.pos = {rand.float32_range(0, SCREEN_WIDTH), rand.float32_range(0, SCREEN_HEIGHT)}
 
-        a.size = rand.float32_range(25, 100)
-        t: f32 = (125 - a.size) / 25
-            
-        x_vel := rand.float32_range(-2, 2)
-        y_vel := rand.float32_range(-2, 2)
-        vel_dir : Vec2 = {x_vel, y_vel}
-        a.vel = la.normalize(vel_dir) * t
+        if num_asteroids_spawned < max_asteroids && a.active == false {
+            num_asteroids_spawned += 1
+            spawn_asteroid(&a)
+        } else {
+            a.active = false
+        }
     }
 
 
@@ -202,7 +254,7 @@ main :: proc() {
         player_pos += player_vel
 
         // Screen wrap player when out of bounds
-        wrapped_player_pos := calculate_screen_wrap(player_pos, SCREEN_WIDTH, SCREEN_HEIGHT)
+        wrapped_player_pos := calculate_screen_wrap(player_pos)
         player_pos = wrapped_player_pos
 
         // Shooting
@@ -230,8 +282,29 @@ main :: proc() {
         for &a in asteroids {
             a.pos += a.vel
 
-            wrapped_pos := calculate_screen_wrap(a.pos, SCREEN_WIDTH, SCREEN_HEIGHT)
+            wrapped_pos := calculate_screen_wrap(a.pos, a.size)
             a.pos = wrapped_pos
+
+            if num_asteroids_spawned < max_asteroids && a.active == false{
+                num_asteroids_spawned += 1
+                spawn_asteroid(&a)
+            }
+
+            // collision detection
+            if a.active {
+                for &b in bullets {
+                    if b.active {
+                        // both entities are active, check collision
+                        p2 : Vec2 = b.pos + la.normalize(b.vel) * BULLET_LENGTH
+                        if rl.CheckCollisionCircleLine(a.pos, a.size, b.pos, p2) {
+                            a.active = false // TODO: death/split animation and particles
+                            b.active = false
+                            max_asteroids += 1
+                            num_asteroids_spawned -= 1
+                        }
+                    }
+                }
+            }
         }
 
 
@@ -242,14 +315,19 @@ main :: proc() {
 
         rl.DrawGrid(20, 100)
 
-        draw_player(player_pos, player_dir)
+        thruster := math.abs(input.y)
+        draw_player(player_pos, player_dir, thruster)
 
         for &b in bullets {
-            draw_bullet(b)
+            if b.active {
+                draw_bullet(b)
+            }
         }
 
         for &a in asteroids {
-            draw_asteroid(a)
+            if a.active {
+                draw_asteroid(a)
+            }
         }
 
         // TODO: draw components of velocity vector
@@ -273,8 +351,12 @@ main :: proc() {
             label = "Active Bullets: ",
             value = i32(num_active_bullets),
         }
+        debug_max_asteroids: DebugStatement = {
+            label = "Max Asteroids: ",
+            value = i32(max_asteroids),
+        }
 
-        draw_debug(debug_velocity, debug_shooting, debug_bullets)
+        draw_debug(debug_velocity, debug_shooting, debug_bullets, debug_max_asteroids)
         
         rl.EndDrawing()
     }
