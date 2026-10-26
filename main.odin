@@ -9,7 +9,7 @@ import "core:fmt"
 SCREEN_WIDTH :: 1280
 SCREEN_HEIGHT :: 720
 
-BG_COLOR : rl.Color : {15, 15, 30, 255}
+BG_COLOR : rl.Color : {37, 64, 159, 255}
 
 BULLET_LENGTH : f32 = 25
 
@@ -49,7 +49,9 @@ draw_grid :: proc(offset: int = GRID_OFFSET) {
     init_height_offset := (SCREEN_HEIGHT % offset) / 2
     
     lines_width := make([dynamic]Line, 0, num_lines_width + 1)
+    defer delete(lines_width)
     lines_height := make([dynamic]Line, 0, num_lines_height + 1)
+    defer delete(lines_height)
 
     for i := 0; i < cap(lines_width); i += 1 {
         p1: Vec2 = {f32(init_width_offset) + f32(offset * i), 0}
@@ -246,6 +248,8 @@ main :: proc() {
 
     rl.SetTargetFPS(60)
 
+    debug_mode := false
+
     player_pos: [2]f32 = {SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2}
     player_dir_deg: f32 = 0
     player_dir: f32 = 0
@@ -289,6 +293,10 @@ main :: proc() {
         // TODO: move input into a struct
         input: [2]f32
         shooting: bool
+
+        if rl.IsKeyPressed(.GRAVE) {
+            debug_mode = !debug_mode
+        }
 
         if rl.IsKeyDown(.UP) {
             input.y += 1
@@ -383,14 +391,6 @@ main :: proc() {
             }
         }
 
-
-
-        // Render
-        rl.BeginDrawing()
-        rl.ClearBackground({15, 15, 30, 255})
-
-        draw_grid()
-
         if input.y > 0 {
             player_thruster += 15 
         } else { 
@@ -404,6 +404,13 @@ main :: proc() {
         if player_thruster > player_max_thruster {
             player_thruster = player_max_thruster
         }
+
+
+        // Render
+        rl.BeginDrawing()
+        rl.ClearBackground(BG_COLOR)
+
+        draw_grid()
 
         draw_player(player_pos, player_dir, player_thruster)
 
@@ -445,7 +452,9 @@ main :: proc() {
             value = i32(max_asteroids),
         }
 
-        draw_debug(debug_velocity, debug_shooting, debug_bullets, debug_max_asteroids)
+        if debug_mode {
+            draw_debug(debug_velocity, debug_shooting, debug_bullets, debug_max_asteroids)
+        }
         
         rl.EndDrawing()
     }

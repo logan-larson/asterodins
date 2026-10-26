@@ -1,11 +1,21 @@
 
+2026-10-26
+
+- [ ] Game Loop
+    - [ ] start screen/text
+    - [ ] reset game state
+    - [ ] game over screen
+- [ ] collisions between player and asteroids
+- [ ] Score
+    - [ ] increase score for shooting asteroids
+    - [ ] max asteroids is based on score
+    - [ ] leaderboard
+
+
 2026-10-24
 - [x] grid/blueprint style background
 - [x] thruster visuals
 - [x] make asteroids non-uniform in shape
-if time:
-- [ ] particle system for exploding asteroids
-- [ ] asteroid split mechanic
 
 Prehistoric:
 - [x] Drawing player
@@ -28,17 +38,15 @@ Prehistoric:
 
 Backlog
 
+- [ ] particle system for exploding asteroids
+- [ ] particle system for thruster
+    - liz says current thruster is sus
+- [ ] asteroid split mechanic
 
-- [ ] collisions between player and asteroids
 - [ ] safe spawning zone around player for asteroids
 - [ ] asteroids only spawn off screen
-- [ ] Game Loop
-    - [ ] reset game state
 - [ ] laser origin from tip of player
 
-- [ ] Score
-    - [ ] increase score for shooting asteroids
-    - [ ] max asteroids is based on score
 
 - [ ] Mouse input
     - [ ] controls settings menu (keyboard only vs mouse vs controller)
