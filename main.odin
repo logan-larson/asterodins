@@ -3,18 +3,8 @@ package main
 import rl "vendor:raylib"
 import la "core:math/linalg"
 import "core:math/rand"
-import "core:math"
-import "core:fmt"
 
-SCREEN_WIDTH :: 1280
-SCREEN_HEIGHT :: 720
-
-BG_COLOR : rl.Color : {37, 64, 159, 255}
-
-BULLET_LENGTH : f32 = 25
-
-GRID_OFFSET :: 100
-
+// --- TYPE DEF --- 
 Vec2 :: [2]f32
 Line :: [2]Vec2
 
@@ -34,12 +24,41 @@ Asteroid :: struct {
     seed: u64,
 }
 
-apply_rotation :: proc(origin, pos: Vec2, dir: f32) -> Vec2 {
-    x_rot : f32 = (origin.x + ((pos.x - origin.x) * la.cos(dir))) - ((pos.y - origin.y) * la.sin(dir))
-    y_rot : f32 = (origin.y + ((pos.x - origin.x) * la.sin(dir))) + ((pos.y - origin.y) * la.cos(dir))
+// --- TOP LEVEL CONSTANTS --- 
+SCREEN_WIDTH :: 1280
+SCREEN_HEIGHT :: 720
 
-    return [2]f32{x_rot, y_rot}
-}
+BG_COLOR : rl.Color : {37, 64, 159, 255}
+
+GRID_OFFSET :: 100
+
+PLAYER_SPEED: f32 = 7
+PLAYER_ROT_SPEED: f32 = 100
+PLAYER_MAX_VEL: f32 = 5
+PLAYER_MAX_THRUSTER: f32 = 60
+
+BULLET_VEL : f32 = 20
+BULLET_LENGTH : f32 : 25
+
+// --- TOP LEVEL VARIABLES ---
+
+debug_mode := false
+
+player_pos : [2]f32 = {SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2}
+player_dir : f32 = 0
+player_vel : Vec2 = {0, 0}
+
+player_thruster: f32 = 0
+
+bullets: [100]Bullet
+
+asteroids: [100]Asteroid
+
+max_asteroids := 1
+num_asteroids_spawned := 0
+
+
+// --- RENDERING PROCS ---
 
 draw_grid :: proc(offset: int = GRID_OFFSET) {
     num_lines_width := SCREEN_WIDTH / offset
@@ -184,6 +203,16 @@ draw_asteroid :: proc {
     draw_asteroid_struct,
 }
 
+
+// --- SIMULATION PROCS ---
+
+apply_rotation :: proc(origin, pos: Vec2, dir: f32) -> Vec2 {
+    x_rot : f32 = (origin.x + ((pos.x - origin.x) * la.cos(dir))) - ((pos.y - origin.y) * la.sin(dir))
+    y_rot : f32 = (origin.y + ((pos.x - origin.x) * la.sin(dir))) + ((pos.y - origin.y) * la.cos(dir))
+
+    return [2]f32{x_rot, y_rot}
+}
+
 calculate_screen_wrap :: proc(pos: Vec2, edge_buffer: f32 = 0) -> Vec2 {
     wrapped_pos := pos
 
@@ -240,223 +269,228 @@ spawn_asteroid :: proc(a: ^Asteroid, seed: u64) {
 
     a.active = true
 }
- 
-main :: proc() {
 
-    rl.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Asterodins")
-    defer rl.CloseWindow()
+reset :: proc() {
+    // What else needs to be reset??
+    player_pos = {SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2}
+    player_dir = 0
+    player_vel = {0, 0}
 
-    rl.SetTargetFPS(60)
-
-    debug_mode := false
-
-    player_pos: [2]f32 = {SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2}
-    player_dir_deg: f32 = 0
-    player_dir: f32 = 0
-    player_vel: Vec2 = {0, 0}
-    player_force_dir: Vec2 = {0, 0}
-
-    player_speed: f32 = 7
-    player_accel: f32 = 10
-    player_fric: f32 = 5
-    player_rot_speed: f32 = 100
-    player_max_vel: f32 = 5
-    player_max_thruster: f32 = 60
-
-    player_thruster: f32 = 0
-
-    bullets: [100]Bullet
-    bullet_vel : f32 = 20
-
-    asteroids: [100]Asteroid
-    asteroid_min_vel: f32 = 1
-    asteroid_max_vel: f32 = 4
-    max_asteroids := 1
-
-    num_asteroids_spawned := 0
+    max_asteroids = 1
+    num_asteroids_spawned = 0
     for &a, i in asteroids {
         // Get initial random position withing screen
         // TODO: add buffer around player
         // so asteroids don't spawn inside player
+        a.active = false
 
         if num_asteroids_spawned < max_asteroids && a.active == false {
             num_asteroids_spawned += 1
             spawn_asteroid(&a, u64(i))
-        } else {
-            a.active = false
         }
     }
 
+    for &b in bullets {
+        b.active = false
+    }
+}
 
-    for !rl.WindowShouldClose() {
-        // Gather Input 
-        // TODO: move input into a struct
-        input: [2]f32
-        shooting: bool
+init :: proc() {
+    rl.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Asterodins")
+    rl.SetTargetFPS(60)
+}
 
-        if rl.IsKeyPressed(.GRAVE) {
-            debug_mode = !debug_mode
+simulate :: proc() -> bool {
+    if rl.WindowShouldClose() {
+        return false
+    }
+
+    // Gather Input 
+    // TODO: move input into a struct
+    input: [2]f32
+    shooting: bool
+
+    // TEMP: reset state with Enter
+    if rl.IsKeyPressed(.ENTER) {
+        reset()
+    }
+
+    if rl.IsKeyPressed(.GRAVE) {
+        debug_mode = !debug_mode
+    }
+
+    if rl.IsKeyDown(.UP) {
+        input.y += 1
+    }
+    if rl.IsKeyDown(.DOWN) {
+        input.y -= 1
+    }
+    if rl.IsKeyDown(.LEFT) {
+        input.x -= 1
+    }
+    if rl.IsKeyDown(.RIGHT) {
+        input.x += 1
+    }
+
+    // shooting input
+    shooting = rl.IsKeyPressed(.SPACE)
+
+
+
+    // Update State - Simulate
+    player_dir_offset := input.x * PLAYER_ROT_SPEED * rl.GetFrameTime() // Calc the amount in degrees the player should rotate
+    player_dir += player_dir_offset // apply offset to accumulated player rotation
+    player_dir_rad := la.to_radians(player_dir)
+
+    player_force_dir : Vec2 = {0, 0}
+    player_force_dir.x = input.y * la.cos(player_dir_rad)
+    player_force_dir.y = input.y * la.sin(player_dir_rad)
+
+    player_vel += player_force_dir * PLAYER_SPEED * rl.GetFrameTime()
+
+    // Cap player velocity
+    player_vel_mag := la.length(player_vel)
+    if player_vel_mag > PLAYER_MAX_VEL {
+        // normalize the player velocity and multiply by max to clamp
+        player_vel = la.normalize(player_vel) * PLAYER_MAX_VEL
+    }
+
+    // Apply friction when no input is held
+
+    player_pos += player_vel
+
+    // Screen wrap player when out of bounds
+    wrapped_player_pos := calculate_screen_wrap(player_pos)
+    player_pos = wrapped_player_pos
+
+    // Shooting
+    has_shot := false
+
+    // Update bullet positions and determine if active
+    for &b in bullets {
+        b.pos += b.vel
+
+        if b.active && !within_screen_bounds(b.pos, 30) {
+            b.active = false
         }
 
-        if rl.IsKeyDown(.UP) {
-            input.y += 1
+        if shooting && !has_shot && !b.active {
+            b.active = true
+            b.pos = player_pos
+
+            b.vel.x = la.cos(player_dir_rad) * BULLET_VEL
+            b.vel.y = la.sin(player_dir_rad) * BULLET_VEL
+
+            has_shot = true
         }
-        if rl.IsKeyDown(.DOWN) {
-            input.y -= 1
-        }
-        if rl.IsKeyDown(.LEFT) {
-            input.x -= 1
-        }
-        if rl.IsKeyDown(.RIGHT) {
-            input.x += 1
-        }
+    }
 
-        // shooting input
-        shooting = rl.IsKeyPressed(.SPACE)
+    for &a, i in asteroids {
+        a.pos += a.vel
 
+        wrapped_pos := calculate_screen_wrap(a.pos, a.size)
+        a.pos = wrapped_pos
 
-
-        // Update State - Simulate
-        player_dir_offset := input.x * player_rot_speed * rl.GetFrameTime() // Calc the amount in degrees the player should rotate
-        player_dir_deg += player_dir_offset // apply offset to accumulated player rotation
-        player_dir = la.to_radians(player_dir_deg)
-
-        player_force_dir.x = input.y * la.cos(player_dir)
-        player_force_dir.y = input.y * la.sin(player_dir)
-
-        player_vel += player_force_dir * player_speed * rl.GetFrameTime()
-
-        // Cap player velocity
-        player_vel_mag := la.length(player_vel)
-        if player_vel_mag > player_max_vel {
-            // normalize the player velocity and multiply by max to clamp
-            player_vel = la.normalize(player_vel) * player_max_vel
+        if num_asteroids_spawned < max_asteroids && a.active == false{
+            num_asteroids_spawned += 1
+            spawn_asteroid(&a, u64(i))
         }
 
-        // Apply friction when no input is held
-
-        player_pos += player_vel
-
-        // Screen wrap player when out of bounds
-        wrapped_player_pos := calculate_screen_wrap(player_pos)
-        player_pos = wrapped_player_pos
-
-        // Shooting
-        has_shot := false
-
-        // Update bullet positions and determine if active
-        for &b in bullets {
-            b.pos += b.vel
-
-            if b.active && !within_screen_bounds(b.pos, 30) {
-                b.active = false
-            }
-
-            if shooting && !has_shot && !b.active {
-                b.active = true
-                b.pos = player_pos
-
-                b.vel.x = la.cos(player_dir) * bullet_vel
-                b.vel.y = la.sin(player_dir) * bullet_vel
-
-                has_shot = true
-            }
-        }
-
-        for &a, i in asteroids {
-            a.pos += a.vel
-
-            wrapped_pos := calculate_screen_wrap(a.pos, a.size)
-            a.pos = wrapped_pos
-
-            if num_asteroids_spawned < max_asteroids && a.active == false{
-                num_asteroids_spawned += 1
-                spawn_asteroid(&a, u64(i))
-            }
-
-            // collision detection
-            if a.active {
-                for &b in bullets {
-                    if b.active {
-                        // both entities are active, check collision
-                        p2 : Vec2 = b.pos + la.normalize(b.vel) * BULLET_LENGTH
-                        if rl.CheckCollisionCircleLine(a.pos, a.size, b.pos, p2) {
-                            a.active = false // TODO: death/split animation and particles
-                            b.active = false
-                            max_asteroids += 1
-                            num_asteroids_spawned -= 1
-                        }
+        // collision detection
+        if a.active {
+            for &b in bullets {
+                if b.active {
+                    // both entities are active, check collision
+                    p2 : Vec2 = b.pos + la.normalize(b.vel) * BULLET_LENGTH
+                    if rl.CheckCollisionCircleLine(a.pos, a.size, b.pos, p2) {
+                        a.active = false // TODO: death/split animation and particles
+                        b.active = false
+                        max_asteroids += 1
+                        num_asteroids_spawned -= 1
                     }
                 }
             }
         }
-
-        if input.y > 0 {
-            player_thruster += 15 
-        } else { 
-            player_thruster -= 15 
-        }
-
-        if player_thruster < 0 {
-            player_thruster = 0
-        }
-
-        if player_thruster > player_max_thruster {
-            player_thruster = player_max_thruster
-        }
-
-
-        // Render
-        rl.BeginDrawing()
-        rl.ClearBackground(BG_COLOR)
-
-        draw_grid()
-
-        draw_player(player_pos, player_dir, player_thruster)
-
-        for &b in bullets {
-            if b.active {
-                draw_bullet(b)
-            }
-        }
-
-        for &a in asteroids {
-            if a.active {
-                draw_asteroid(a)
-            }
-        }
-
-        // TODO: draw components of velocity vector
-        debug_velocity: DebugStatement = {
-            label = "Velocity: ",
-            value = f32(la.length(player_vel)),
-        }
-
-        debug_shooting: DebugStatement = {
-            label = "Shooting: ",
-            value = bool(shooting),
-        }
-
-        num_active_bullets := 0
-        for &b in bullets {
-            if b.active {
-                num_active_bullets += 1
-            }
-        }
-        debug_bullets: DebugStatement = {
-            label = "Active Bullets: ",
-            value = i32(num_active_bullets),
-        }
-        debug_max_asteroids: DebugStatement = {
-            label = "Max Asteroids: ",
-            value = i32(max_asteroids),
-        }
-
-        if debug_mode {
-            draw_debug(debug_velocity, debug_shooting, debug_bullets, debug_max_asteroids)
-        }
-        
-        rl.EndDrawing()
     }
 
+    if input.y > 0 {
+        player_thruster += 15 
+    } else { 
+        player_thruster -= 15 
+    }
+
+    if player_thruster < 0 {
+        player_thruster = 0
+    }
+
+    if player_thruster > PLAYER_MAX_THRUSTER {
+        player_thruster = PLAYER_MAX_THRUSTER
+    }
+
+
+    // Render
+    rl.BeginDrawing()
+    rl.ClearBackground(BG_COLOR)
+
+    draw_grid()
+
+    draw_player(player_pos, player_dir_rad, player_thruster)
+
+    for &b in bullets {
+        if b.active {
+            draw_bullet(b)
+        }
+    }
+
+    for &a in asteroids {
+        if a.active {
+            draw_asteroid(a)
+        }
+    }
+
+    // TODO: draw components of velocity vector
+    debug_velocity: DebugStatement = {
+        label = "Velocity: ",
+        value = f32(la.length(player_vel)),
+    }
+
+    debug_shooting: DebugStatement = {
+        label = "Shooting: ",
+        value = bool(shooting),
+    }
+
+    num_active_bullets := 0
+    for &b in bullets {
+        if b.active {
+            num_active_bullets += 1
+        }
+    }
+    debug_bullets: DebugStatement = {
+        label = "Active Bullets: ",
+        value = i32(num_active_bullets),
+    }
+    debug_max_asteroids: DebugStatement = {
+        label = "Max Asteroids: ",
+        value = i32(max_asteroids),
+    }
+
+    if debug_mode {
+        draw_debug(debug_velocity, debug_shooting, debug_bullets, debug_max_asteroids)
+    }
+    
+    rl.EndDrawing()
+
+    return true
+}
+
+shutdown :: proc() {
+    rl.CloseWindow()
+}
+ 
+main :: proc() {
+    init()
+
+    for simulate() {}
+
+    shutdown()
 }

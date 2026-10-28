@@ -1,16 +1,17 @@
 
-2026-10-26
-
+Current Tasks:
 - [ ] Game Loop
     - [ ] start screen/text
-    - [ ] reset game state
     - [ ] game over screen
 - [ ] collisions between player and asteroids
+    - reset game state
 - [ ] Score
     - [ ] increase score for shooting asteroids
     - [ ] max asteroids is based on score
     - [ ] leaderboard
 
+2026-10-26
+- [x] reset game state
 
 2026-10-24
 - [x] grid/blueprint style background
@@ -47,6 +48,7 @@ Backlog
 - [ ] asteroids only spawn off screen
 - [ ] laser origin from tip of player
 
+- [ ] player lives
 
 - [ ] Mouse input
     - [ ] controls settings menu (keyboard only vs mouse vs controller)
