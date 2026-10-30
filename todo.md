@@ -50,6 +50,8 @@ Backlog
 
 - [ ] player lives
 
+- [ ] compile to wasm and run in browser
+
 - [ ] Mouse input
     - [ ] controls settings menu (keyboard only vs mouse vs controller)
     - [ ] Mouse to orient player

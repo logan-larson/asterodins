@@ -3,6 +3,8 @@ package main
 import rl "vendor:raylib"
 import la "core:math/linalg"
 import "core:math/rand"
+import "core:strings"
+import "core:fmt"
 
 // --- TYPE DEF --- 
 Vec2 :: [2]f32
@@ -24,6 +26,12 @@ Asteroid :: struct {
     seed: u64,
 }
 
+GameState :: enum {
+    StartScreen,
+    InGame,
+    GameOver,
+}
+
 // --- TOP LEVEL CONSTANTS --- 
 SCREEN_WIDTH :: 1280
 SCREEN_HEIGHT :: 720
@@ -42,7 +50,7 @@ BULLET_LENGTH : f32 : 25
 
 // --- TOP LEVEL VARIABLES ---
 
-debug_mode := false
+debug_mode := false // TODO: pass debug mode as a command line arg
 
 player_pos : [2]f32 = {SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2}
 player_dir : f32 = 0
@@ -56,6 +64,8 @@ asteroids: [100]Asteroid
 
 max_asteroids := 1
 num_asteroids_spawned := 0
+
+current_state : GameState = .StartScreen
 
 
 // --- RENDERING PROCS ---
@@ -300,12 +310,54 @@ init :: proc() {
     rl.SetTargetFPS(60)
 }
 
-simulate :: proc() -> bool {
-    if rl.WindowShouldClose() {
-        return false
+simulate_start_screen :: proc() -> GameState {
+    // Input
+    if rl.IsKeyPressed(.ENTER) {
+        fmt.println("simulate_start_screen")
+
+        reset()
+        
+        fmt.println("simulate_start_screen: post reset")
+        return .InGame
     }
 
-    // Gather Input 
+    // Update
+
+    // Render
+    rl.BeginDrawing()
+    rl.ClearBackground(BG_COLOR)
+
+    draw_grid()
+
+    score_bg : rl.Rectangle = {0, 0, 400, 200}
+    rl.DrawRectanglePro(
+        score_bg,
+        {
+            (SCREEN_WIDTH / 2) - (score_bg.width / 2), 
+            (SCREEN_HEIGHT / 2) - (score_bg.height / 2)
+        },
+        0,
+        BG_COLOR,
+    )
+
+    start_text, err := strings.clone_to_cstring("Press Enter to Start")
+    //defer delete_cstring(start_text)
+    if err == nil {
+        x : i32 = i32((SCREEN_WIDTH / 2) - (score_bg.width / 2))
+        y : i32 = i32((SCREEN_HEIGHT / 2) - (score_bg.height / 2))
+        rl.DrawText(start_text, x, y, 32, rl.BLACK)
+    }
+
+    rl.EndDrawing()
+
+    return .StartScreen
+}
+
+simulate_in_game :: proc() -> GameState {
+
+    fmt.println("simulate_in_game")
+
+    // Input 
     // TODO: move input into a struct
     input: [2]f32
     shooting: bool
@@ -313,6 +365,8 @@ simulate :: proc() -> bool {
     // TEMP: reset state with Enter
     if rl.IsKeyPressed(.ENTER) {
         reset()
+        
+        return .GameOver
     }
 
     if rl.IsKeyPressed(.GRAVE) {
@@ -479,6 +533,55 @@ simulate :: proc() -> bool {
     }
     
     rl.EndDrawing()
+
+    return .InGame
+}
+
+simulate_game_over :: proc() -> GameState {
+    // Input
+    if rl.IsKeyPressed(.ENTER) {
+        reset()
+        
+        return .InGame
+    }
+
+    // Update
+
+    // Render
+    rl.BeginDrawing()
+    rl.ClearBackground(BG_COLOR)
+
+    draw_grid()
+
+    score_bg : rl.Rectangle = {0, 0, 400, 200}
+    rl.DrawRectanglePro(
+        score_bg,
+        {
+            (SCREEN_WIDTH / 2) - (score_bg.width / 2), 
+            (SCREEN_HEIGHT / 2) - (score_bg.height / 2)
+        },
+        0,
+        BG_COLOR
+    )
+
+    rl.EndDrawing()
+
+    return .GameOver
+}
+
+simulate :: proc() -> bool {
+    if rl.WindowShouldClose() {
+        return false
+    }
+
+    switch current_state {
+        case .StartScreen:
+            current_state = simulate_start_screen()
+        case .InGame:
+            current_state = simulate_in_game()
+        case .GameOver:
+            current_state = simulate_game_over()
+    }
 
     return true
 }

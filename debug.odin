@@ -57,7 +57,10 @@ draw_debug :: proc(vals: ..DebugStatement) {
         }
         defer delete(res)
 
-        cstr, _ := strings.clone_to_cstring(res)
-        rl.DrawText(cstr, 15, i32(40 + 50 * i), 16, rl.BLACK)
+        cstr, cl_err := strings.clone_to_cstring(res)
+        defer delete_cstring(cstr)
+        if cl_err == nil {
+            rl.DrawText(cstr, 15, i32(40 + 50 * i), 16, rl.BLACK)
+        }
     }
 }
