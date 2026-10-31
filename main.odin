@@ -67,6 +67,8 @@ num_asteroids_spawned := 0
 
 current_state : GameState = .StartScreen
 
+score : int = 0
+
 
 // --- RENDERING PROCS ---
 
@@ -303,6 +305,10 @@ reset :: proc() {
         b.active = false
     }
 
+    if current_state != .InGame {
+        score = 0
+    }
+
     rl.BeginDrawing()
 
     rl.ClearBackground(BG_COLOR)
@@ -464,8 +470,11 @@ simulate_in_game :: proc() -> GameState {
                     if rl.CheckCollisionCircleLine(a.pos, a.size, b.pos, p2) {
                         a.active = false // TODO: death/split animation and particles
                         b.active = false
-                        max_asteroids += 1
                         num_asteroids_spawned -= 1
+
+                        score += 100
+                        
+                        max_asteroids = (score / 100) / 3 + 1
                     }
                 }
             }
@@ -516,6 +525,15 @@ simulate_in_game :: proc() -> GameState {
             draw_asteroid(a)
         }
     }
+
+    score_str := fmt.tprintf("Score: %v", score)
+    score_cstr, err := strings.clone_to_cstring(score_str)
+    defer delete(score_cstr)
+    if err == nil {
+        rl.DrawText(score_cstr, SCREEN_WIDTH / 2, 10, 24, rl.BLACK)
+    }
+
+
 
     // TODO: draw components of velocity vector
     debug_velocity: DebugStatement = {
@@ -589,7 +607,7 @@ simulate_game_over :: proc() -> GameState {
         BG_COLOR
     )
 
-    game_over_str := fmt.tprintf("GAME OVER\n\n%v\n\nPress Enter to Start", 9000)
+    game_over_str := fmt.tprintf("GAME OVER\n\n%v\n\nPress Enter to Start", score)
     game_over_text, err := strings.clone_to_cstring(game_over_str)
     defer delete_cstring(game_over_text)
     if err == nil {
