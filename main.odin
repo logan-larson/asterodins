@@ -266,13 +266,28 @@ spawn_asteroid :: proc(a: ^Asteroid, seed: u64) {
         return
     }
 
-    a.pos = {rand.float32_range(0, SCREEN_WIDTH), rand.float32_range(0, SCREEN_HEIGHT)}
-
     a.size = rand.float32_range(25, 100)
-    t: f32 = (125 - a.size) / 25
-        
+
+    side := rand.int32_range(0, 4)
     x_vel := rand.float32_range(-2, 2)
     y_vel := rand.float32_range(-2, 2)
+    switch side {
+        case 0: // Top
+            a.pos = {rand.float32_range(0, SCREEN_WIDTH), 0 - a.size}
+            y_vel = rand.float32_range(1, 2)
+        case 1: // Right
+            a.pos = {SCREEN_WIDTH + a.size, rand.float32_range(0, SCREEN_HEIGHT)}
+            x_vel = rand.float32_range(-2, -1)
+        case 2: // Left
+            a.pos = {0 - a.size, rand.float32_range(0, SCREEN_HEIGHT)}
+            x_vel = rand.float32_range(1, 2)
+        case 3: // Bottom
+            a.pos = {rand.float32_range(0, SCREEN_WIDTH), SCREEN_HEIGHT + a.size}
+            y_vel = rand.float32_range(-2, -1)
+    }
+
+    t: f32 = (125 - a.size) / 25
+        
     vel_dir : Vec2 = {x_vel, y_vel}
     a.vel = la.normalize(vel_dir) * t
 

@@ -1,15 +1,13 @@
 
 Current Tasks:
-- [ ] Score
-    - [ ] increase score for shooting asteroids
-    - [ ] max asteroids is based on score
-    - [ ] show score in game over text
+- [x] asteroids only spawn off screen
+- [ ] asteroid split mechanic
 
 if time permits:
 - [ ] particle system for exploding asteroids
 - [ ] particle system for thruster
     - liz says current thruster is sus
-- [ ] asteroid split mechanic
+
 
 - [ ] compile to wasm and run in browser
 
@@ -19,6 +17,10 @@ if time permits:
     - [x] game over screen
 - [x] collisions between player and asteroids
     - reset game state
+- [x] Score
+    - [x] increase score for shooting asteroids
+    - [x] max asteroids is based on score
+    - [x] show score in game over text
 
 2026-10-26
 - [x] reset game state
@@ -51,7 +53,6 @@ Backlog
 
 
 - [ ] safe spawning zone around player for asteroids
-- [ ] asteroids only spawn off screen
 - [ ] laser origin from tip of player
 
 - [ ] fixed window position for game so I don't have to drag it into view
