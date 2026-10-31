@@ -261,12 +261,30 @@ within_screen_bounds :: proc(pos: Vec2, edge_buffer: f32 = 0) -> bool {
     return true
 }
 
-spawn_asteroid :: proc(a: ^Asteroid, seed: u64) {
+spawn_asteroid :: proc(a: ^Asteroid, seed: u64, size: f32 = 0, split_pos: Vec2 = {0,0}) {
     if a.active == true {
         return
     }
 
-    a.size = rand.float32_range(25, 100)
+    if size == 0 {
+        a.size = rand.float32_range(85, 100)
+    } else {
+        // Split asteroid spawning
+        // IMPORTANT: Assumes position is passed in!!
+        a.size = size
+        x_vel := rand.float32_range(-2, 2)
+        y_vel := rand.float32_range(-2, 2)
+        a.pos = split_pos
+        t: f32 = (125 - a.size) / 25
+            
+        vel_dir : Vec2 = {x_vel, y_vel}
+        a.vel = la.normalize(vel_dir) * t
+
+        a.seed = seed
+
+        a.active = true
+        return
+    }
 
     side := rand.int32_range(0, 4)
     x_vel := rand.float32_range(-2, 2)
@@ -487,9 +505,26 @@ simulate_in_game :: proc() -> GameState {
                         b.active = false
                         num_asteroids_spawned -= 1
 
+                        new_size := a.size - 30
+
+                        // split into two new asteroids
+                        num_split := 0
+                        if new_size >= 25 {
+                            // get a reference to an inactive asteroid
+                            for &inactive_asteroid, inactive_asteroid_index in asteroids {
+                                if !inactive_asteroid.active {
+                                    spawn_asteroid(&inactive_asteroid, u64(inactive_asteroid_index), new_size, a.pos)
+                                    num_split += 1
+                                    if num_split >=2 {
+                                        break
+                                    }
+                                }
+                            }
+                        }
+
                         score += 100
                         
-                        max_asteroids = (score / 100) / 3 + 1
+                        max_asteroids = (score / 100) / 10 + 1
                     }
                 }
             }
