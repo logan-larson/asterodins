@@ -117,7 +117,6 @@ draw_player :: proc(pos: Vec2, dir: f32, thruster: f32) {
 
     tp5_rot : Vec2 = apply_rotation(pos, tp5, dir)
 
-    //rl.DrawTriangle(p1_rot, p2_rot, p3_rot, player_color)
     l1: Line = {p1_rot, p2_rot}
     l2: Line = {p2_rot, p4_rot}
     l3: Line = {p4_rot, p3_rot}
@@ -345,7 +344,7 @@ simulate_start_screen :: proc() -> GameState {
     )
 
     start_text, err := strings.clone_to_cstring("Press Enter to Start")
-    //defer delete_cstring(start_text)
+    defer delete_cstring(start_text)
     if err == nil {
         x : i32 = i32((SCREEN_WIDTH / 2) - (score_bg.width / 2))
         y : i32 = i32((SCREEN_HEIGHT / 2) - (score_bg.height / 2))
@@ -359,19 +358,11 @@ simulate_start_screen :: proc() -> GameState {
 
 simulate_in_game :: proc() -> GameState {
 
-    fmt.println("simulate_in_game")
-
     // Input 
     // TODO: move input into a struct
     input: [2]f32
     shooting: bool
 
-    // TEMP: reset state with Enter
-    if rl.IsKeyPressed(.ENTER) {
-        reset()
-        
-        return .GameOver
-    }
 
     if rl.IsKeyPressed(.GRAVE) {
         debug_mode = !debug_mode
@@ -443,6 +434,15 @@ simulate_in_game :: proc() -> GameState {
         }
     }
 
+    // Calculate player bounds for collisions
+    p1 : Vec2 = {(player_pos.x + 40), player_pos.y}
+    p2 : Vec2 = {(player_pos.x - 20), (player_pos.y - 25)}
+    p3 : Vec2 = {(player_pos.x - 20), (player_pos.y + 25)}
+
+    p1_rot : Vec2 = apply_rotation(player_pos, p1, player_dir_rad)
+    p2_rot : Vec2 = apply_rotation(player_pos, p2, player_dir_rad)
+    p3_rot : Vec2 = apply_rotation(player_pos, p3, player_dir_rad)
+
     for &a, i in asteroids {
         a.pos += a.vel
 
@@ -453,6 +453,7 @@ simulate_in_game :: proc() -> GameState {
             num_asteroids_spawned += 1
             spawn_asteroid(&a, u64(i))
         }
+
 
         // collision detection
         if a.active {
@@ -467,6 +468,16 @@ simulate_in_game :: proc() -> GameState {
                         num_asteroids_spawned -= 1
                     }
                 }
+            }
+
+
+            if rl.CheckCollisionPointCircle(p1_rot, a.pos, a.size) ||
+                rl.CheckCollisionPointCircle(p2_rot, a.pos, a.size) ||
+                rl.CheckCollisionPointCircle(p3_rot, a.pos, a.size)
+            {
+                reset()
+                
+                return .GameOver
             }
         }
     }
@@ -534,6 +545,16 @@ simulate_in_game :: proc() -> GameState {
 
     if debug_mode {
         draw_debug(debug_velocity, debug_shooting, debug_bullets, debug_max_asteroids)
+
+        rl.DrawCircleV(p1_rot, 10, rl.RED)
+        rl.DrawCircleV(p2_rot, 10, rl.RED)
+        rl.DrawCircleV(p3_rot, 10, rl.RED)
+
+        for &a in asteroids {
+            if a.active {
+                rl.DrawCircleLinesV(a.pos, a.size, rl.PINK)
+            }
+        }
     }
     
     rl.EndDrawing()
@@ -567,6 +588,15 @@ simulate_game_over :: proc() -> GameState {
         0,
         BG_COLOR
     )
+
+    game_over_str := fmt.tprintf("GAME OVER\n\n%v\n\nPress Enter to Start", 9000)
+    game_over_text, err := strings.clone_to_cstring(game_over_str)
+    defer delete_cstring(game_over_text)
+    if err == nil {
+        x : i32 = i32((SCREEN_WIDTH / 2) - (score_bg.width / 2))
+        y : i32 = i32((SCREEN_HEIGHT / 2) - (score_bg.height / 2))
+        rl.DrawText(game_over_text, x, y, 32, rl.BLACK)
+    }
 
     rl.EndDrawing()
 

@@ -1,14 +1,9 @@
 
 Current Tasks:
-- [ ] Game Loop
-    - [ ] start screen/text
-    - [ ] game over screen
-- [ ] collisions between player and asteroids
-    - reset game state
 - [ ] Score
     - [ ] increase score for shooting asteroids
     - [ ] max asteroids is based on score
-    - [ ] leaderboard
+    - [ ] show score in game over text
 
 if time permits:
 - [ ] particle system for exploding asteroids
@@ -17,6 +12,13 @@ if time permits:
 - [ ] asteroid split mechanic
 
 - [ ] compile to wasm and run in browser
+
+2026-10-31
+- [x] Game Loop
+    - [x] start screen/text
+    - [x] game over screen
+- [x] collisions between player and asteroids
+    - reset game state
 
 2026-10-26
 - [x] reset game state
