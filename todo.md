@@ -10,6 +10,14 @@ Current Tasks:
     - [ ] max asteroids is based on score
     - [ ] leaderboard
 
+if time permits:
+- [ ] particle system for exploding asteroids
+- [ ] particle system for thruster
+    - liz says current thruster is sus
+- [ ] asteroid split mechanic
+
+- [ ] compile to wasm and run in browser
+
 2026-10-26
 - [x] reset game state
 
@@ -39,18 +47,15 @@ Prehistoric:
 
 Backlog
 
-- [ ] particle system for exploding asteroids
-- [ ] particle system for thruster
-    - liz says current thruster is sus
-- [ ] asteroid split mechanic
 
 - [ ] safe spawning zone around player for asteroids
 - [ ] asteroids only spawn off screen
 - [ ] laser origin from tip of player
 
-- [ ] player lives
+- [ ] fixed window position for game so I don't have to drag it into view
+- [ ] game resolutions, set in an options menu
 
-- [ ] compile to wasm and run in browser
+- [ ] player lives
 
 - [ ] Mouse input
     - [ ] controls settings menu (keyboard only vs mouse vs controller)

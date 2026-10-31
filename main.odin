@@ -303,6 +303,13 @@ reset :: proc() {
     for &b in bullets {
         b.active = false
     }
+
+    rl.BeginDrawing()
+
+    rl.ClearBackground(BG_COLOR)
+    draw_grid()
+
+    rl.EndDrawing()
 }
 
 init :: proc() {
@@ -313,11 +320,8 @@ init :: proc() {
 simulate_start_screen :: proc() -> GameState {
     // Input
     if rl.IsKeyPressed(.ENTER) {
-        fmt.println("simulate_start_screen")
-
         reset()
-        
-        fmt.println("simulate_start_screen: post reset")
+
         return .InGame
     }
 
@@ -586,7 +590,7 @@ simulate :: proc() -> bool {
     return true
 }
 
-shutdown :: proc() {
+fini :: proc() {
     rl.CloseWindow()
 }
  
@@ -595,5 +599,5 @@ main :: proc() {
 
     for simulate() {}
 
-    shutdown()
+    fini()
 }

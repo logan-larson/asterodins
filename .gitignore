@@ -1,2 +1,4 @@
 asterodins
 *.exe
+*.pdb
+*.rdi
