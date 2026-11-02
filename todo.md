@@ -1,7 +1,8 @@
 
 Current Tasks:
 - [x] multiple inputs for 1 action e.g. Left arrow and A to turn left
-- [ ] rotate asteroids
+- [x] rotate asteroids
+- [ ] laser origin from tip of player
 
 if time permits:
 - [ ] particle system for exploding asteroids
@@ -53,13 +54,15 @@ essential:
 - [ ] compile to wasm and run in browser
 
 cleanup:
-- [ ] laser origin from tip of player
 - [ ] safe spawning zone around player for asteroids
 - [ ] better collision detection for asteroids
 
 juice:
 - [ ] particle system for thruster
 - [ ] hand drawn fill to player and asteroids
+- [ ] sounds: shooting, asteroid collision, game over, start music
+- [ ] change font and color to white
+- [ ] center text better
 
 - [ ] game resolutions, set in an options menu
 

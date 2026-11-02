@@ -21,6 +21,7 @@ Asteroid :: struct {
     pos: Vec2,
     vel: Vec2,
     dir: f32,
+    ang_vel: f32,
     active: bool,
     size: f32,
     seed: u64,
@@ -47,6 +48,8 @@ PLAYER_MAX_THRUSTER: f32 = 60
 
 BULLET_VEL : f32 = 20
 BULLET_LENGTH : f32 : 25
+
+ASTEROID_MAX_ANG_VEL: f32 = 2
 
 // --- TOP LEVEL VARIABLES ---
 
@@ -178,7 +181,7 @@ draw_asteroid_raw :: proc(pos: Vec2, vel: Vec2, dir: f32, size: f32, seed: u64) 
 
     for &p, i in points {
         deg_offset := f32(i * 45)
-        rad_offset := la.to_radians(deg_offset)
+        rad_offset := la.to_radians(dir + deg_offset)
 
         x_mult := la.cos(rad_offset)
         y_mult := la.sin(rad_offset)
@@ -280,6 +283,8 @@ spawn_asteroid :: proc(a: ^Asteroid, seed: u64, size: f32 = 0, split_pos: Vec2 =
         vel_dir : Vec2 = {x_vel, y_vel}
         a.vel = la.normalize(vel_dir) * t
 
+        a.ang_vel = rand.float32_range(-ASTEROID_MAX_ANG_VEL, ASTEROID_MAX_ANG_VEL)
+
         a.seed = seed
 
         a.active = true
@@ -310,6 +315,9 @@ spawn_asteroid :: proc(a: ^Asteroid, seed: u64, size: f32 = 0, split_pos: Vec2 =
     a.vel = la.normalize(vel_dir) * t
 
     a.seed = seed
+
+    // TODO: determine if ang vel should scale with size
+    a.ang_vel = rand.float32_range(-ASTEROID_MAX_ANG_VEL, ASTEROID_MAX_ANG_VEL)
 
     a.active = true
 }
@@ -488,11 +496,12 @@ simulate_in_game :: proc() -> GameState {
         wrapped_pos := calculate_screen_wrap(a.pos, a.size)
         a.pos = wrapped_pos
 
+        a.dir += a.ang_vel
+
         if num_asteroids_spawned < max_asteroids && a.active == false{
             num_asteroids_spawned += 1
             spawn_asteroid(&a, u64(i))
         }
-
 
         // collision detection
         if a.active {
