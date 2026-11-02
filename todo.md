@@ -2,7 +2,7 @@
 Current Tasks:
 - [x] multiple inputs for 1 action e.g. Left arrow and A to turn left
 - [x] rotate asteroids
-- [ ] laser origin from tip of player
+- [x] laser origin from tip of player
 
 if time permits:
 - [ ] particle system for exploding asteroids
@@ -52,6 +52,7 @@ Prehistoric:
 Backlog
 essential:
 - [ ] compile to wasm and run in browser
+- [ ] fix difficulty ramp
 
 cleanup:
 - [ ] safe spawning zone around player for asteroids

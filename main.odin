@@ -472,7 +472,7 @@ simulate_in_game :: proc() -> GameState {
 
         if shooting && !has_shot && !b.active {
             b.active = true
-            b.pos = player_pos
+            b.pos = player_pos + {la.cos(player_dir_rad), la.sin(player_dir_rad)} * 40
 
             b.vel.x = la.cos(player_dir_rad) * BULLET_VEL
             b.vel.y = la.sin(player_dir_rad) * BULLET_VEL
