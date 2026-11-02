@@ -5,7 +5,7 @@ Current Tasks:
 - [x] laser origin from tip of player
 
 if time permits:
-- [ ] particle system for exploding asteroids
+- [x] particle system for exploding asteroids
 
 
 2026-10-31
