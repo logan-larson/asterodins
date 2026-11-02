@@ -1,11 +1,11 @@
 
 Current Tasks:
+- [x] multiple inputs for 1 action e.g. Left arrow and A to turn left
+- [ ] rotate asteroids
 
 if time permits:
 - [ ] particle system for exploding asteroids
-- [ ] particle system for thruster
 
-- [ ] compile to wasm and run in browser
 
 2026-10-31
 - [x] Game Loop
@@ -49,16 +49,26 @@ Prehistoric:
     - [x] add tail to player
 
 Backlog
-- [ ] safe spawning zone around player for asteroids
-- [ ] laser origin from tip of player
+essential:
+- [ ] compile to wasm and run in browser
 
-- [ ] fixed window position for game so I don't have to drag it into view
+cleanup:
+- [ ] laser origin from tip of player
+- [ ] safe spawning zone around player for asteroids
+- [ ] better collision detection for asteroids
+
+juice:
+- [ ] particle system for thruster
+- [ ] hand drawn fill to player and asteroids
+
 - [ ] game resolutions, set in an options menu
 
 Extended Cut
+transition after point threshhold:
 - [ ] 2D camera follow player
-- [ ] Screen resolutions and window types: full screen, initial window position
-- [ ] Multiple inputs for 1 action e.g. Left arrow and A to turn left
+- [ ] infinite canvas and no screen wrap
+- [ ] zoom out when moving faster
+- [ ] show more in front of player based on velocity direction
 
 
 
