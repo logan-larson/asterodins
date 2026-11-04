@@ -34,6 +34,19 @@ GameState :: enum {
     GameOver,
 }
 
+// TODO: expand with a union of origin and anchor
+Anchor :: enum {
+    TopLeft,
+    TopCenter,
+    TopRight,
+    MiddleLeft,
+    MiddleCenter,
+    MiddleRight,
+    BottomLeft,
+    BottomCenter,
+    BottomRight,
+}
+
 // --- TOP LEVEL CONSTANTS --- 
 SCREEN_WIDTH :: 1280
 SCREEN_HEIGHT :: 720
@@ -55,7 +68,9 @@ ASTEROID_CHUNK_TIME_TO_LIVE : f32 : 0.5
 
 // --- TOP LEVEL VARIABLES ---
 
-debug_mode := false // TODO: pass debug mode as a command line arg
+debug_mode := ODIN_DEBUG
+
+main_font : rl.Font
 
 player_pos : [2]f32 = {SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2}
 player_dir : f32 = 0
@@ -263,6 +278,56 @@ draw_asteroid_chunk :: proc(pos: Vec2, vel: Vec2, dir: f32, size: f32, seed: u64
     draw_lines(..lines[:])
 }
 
+draw_text :: proc(text: string, position: Vec2, font: Maybe(rl.Font) = nil, size: f32 = 16, anchor: Anchor = .TopLeft, color: rl.Color = rl.BLACK, spacing: f32 = 0) {
+    // Get default font
+    font_val, font_val_ok := font.(rl.Font)
+    if !font_val_ok {
+        font_val = rl.GetFontDefault()
+    }
+
+    // Convert text to cstring
+    text_cstr, err := strings.clone_to_cstring(text)
+    defer delete_cstring(text_cstr)
+
+    // Measure text
+    text_dim := rl.MeasureTextEx(font_val, text_cstr, size, spacing)
+
+    // Set origin based on anchor and measurements
+    pos: Vec2 = position
+    switch anchor {
+    case .TopLeft:
+        pos = position
+    case .TopCenter:
+        pos.x -= text_dim.x / 2
+    case .TopRight:
+        pos.x -= text_dim.x
+    case .MiddleLeft:
+        pos.x = position.x
+        pos.y -= text_dim.y / 2
+    case .MiddleCenter:
+        pos.x -= text_dim.x / 2
+        pos.y -= text_dim.y / 2
+    case .MiddleRight:
+        pos.x -= text_dim.x
+        pos.y -= text_dim.y / 2
+    case .BottomLeft:
+        pos.x = position.x
+        pos.y -= text_dim.y
+    case .BottomCenter:
+        pos.x -= text_dim.x / 2
+        pos.y -= text_dim.y
+    case .BottomRight:
+        pos.x -= text_dim.x
+        pos.y -= text_dim.y
+    }
+
+    // Draw text
+    rl.DrawTextEx(font_val, text_cstr, pos, size, spacing, color)
+
+    if debug_mode {
+        rl.DrawCircleV(position, 10, rl.RED)
+    }
+}
 
 // --- SIMULATION PROCS ---
 
@@ -435,6 +500,8 @@ reset :: proc() {
 init :: proc() {
     rl.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Asterodins")
     rl.SetTargetFPS(60)
+
+    main_font = rl.LoadFont("./fonts/minecraftia/Minecraftia.ttf")
 }
 
 simulate_start_screen :: proc() -> GameState {
@@ -464,13 +531,9 @@ simulate_start_screen :: proc() -> GameState {
         BG_COLOR,
     )
 
-    start_text, err := strings.clone_to_cstring("Press Enter to Start")
-    defer delete_cstring(start_text)
-    if err == nil {
-        x : i32 = i32((SCREEN_WIDTH / 2) - (score_bg.width / 2))
-        y : i32 = i32((SCREEN_HEIGHT / 2) - (score_bg.height / 2))
-        rl.DrawText(start_text, x, y, 32, rl.BLACK)
-    }
+    x : f32 = (SCREEN_WIDTH / 2)
+    y : f32 = (SCREEN_HEIGHT / 2)
+    draw_text("Press Enter to Start", {x, y}, main_font, 72, .MiddleCenter, rl.WHITE)
 
     rl.EndDrawing()
 
@@ -697,13 +760,7 @@ simulate_in_game :: proc() -> GameState {
     }
 
     score_str := fmt.tprintf("Score: %v", score)
-    score_cstr, err := strings.clone_to_cstring(score_str)
-    defer delete(score_cstr)
-    if err == nil {
-        rl.DrawText(score_cstr, SCREEN_WIDTH / 2, 10, 24, rl.BLACK)
-    }
-
-
+    draw_text(score_str, {SCREEN_WIDTH / 2, 10}, main_font, 36, .TopCenter, rl.WHITE)
 
     // TODO: draw components of velocity vector
     debug_velocity: DebugStatement = {
@@ -781,9 +838,10 @@ simulate_game_over :: proc() -> GameState {
     game_over_text, err := strings.clone_to_cstring(game_over_str)
     defer delete_cstring(game_over_text)
     if err == nil {
-        x : i32 = i32((SCREEN_WIDTH / 2) - (score_bg.width / 2))
-        y : i32 = i32((SCREEN_HEIGHT / 2) - (score_bg.height / 2))
-        rl.DrawText(game_over_text, x, y, 32, rl.BLACK)
+        x : f32 = (SCREEN_WIDTH / 2) - (score_bg.width / 2)
+        y : f32 = (SCREEN_HEIGHT / 2) - (score_bg.height / 2)
+        rl.DrawTextEx(main_font, game_over_text, {x, y}, 32, 0, rl.WHITE)
+        //draw_text("GAME OVER", {x, y},
     }
 
     rl.EndDrawing()

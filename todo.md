@@ -1,12 +1,14 @@
 
 Current Tasks:
+- [x] change font and color to white
+- [x] center text better
+- [ ] fix difficulty ramp
+
+2026-11-02
 - [x] multiple inputs for 1 action e.g. Left arrow and A to turn left
 - [x] rotate asteroids
 - [x] laser origin from tip of player
-
-if time permits:
 - [x] particle system for exploding asteroids
-
 
 2026-10-31
 - [x] Game Loop
@@ -52,7 +54,6 @@ Prehistoric:
 Backlog
 essential:
 - [ ] compile to wasm and run in browser
-- [ ] fix difficulty ramp
 
 cleanup:
 - [ ] safe spawning zone around player for asteroids
@@ -62,8 +63,6 @@ juice:
 - [ ] particle system for thruster
 - [ ] hand drawn fill to player and asteroids
 - [ ] sounds: shooting, asteroid collision, game over, start music
-- [ ] change font and color to white
-- [ ] center text better
 
 - [ ] game resolutions, set in an options menu
 
