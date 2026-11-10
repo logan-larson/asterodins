@@ -655,7 +655,7 @@ simulate_in_game :: proc() -> GameState {
                     if rl.CheckCollisionCircleLine(a.pos, a.size, b.pos, p2) {
                         a.active = false // TODO: death/split animation and particles
                         b.active = false
-                        num_asteroids_spawned -= 1
+                        //num_asteroids_spawned -= 1
 
                         new_size := a.size - 30
 
@@ -690,7 +690,7 @@ simulate_in_game :: proc() -> GameState {
 
                         score += 100
                         
-                        max_asteroids = (score / 100) / 10 + 1
+                        max_asteroids = (score / 100) / 5 + 1
                     }
                 }
             }
@@ -788,13 +788,23 @@ simulate_in_game :: proc() -> GameState {
         label = "Active Bullets: ",
         value = i32(num_active_bullets),
     }
+    num_active_asteroids := 0
+    for &a in asteroids {
+        if a.active {
+            num_active_asteroids += 1
+        }
+    }
+    debug_num_active_asteroids: DebugStatement = {
+        label = "Num Active Asteroids: ",
+        value = i32(num_active_asteroids),
+    }
     debug_max_asteroids: DebugStatement = {
         label = "Max Asteroids: ",
         value = i32(max_asteroids),
     }
 
     if debug_mode {
-        draw_debug(debug_velocity, debug_shooting, debug_bullets, debug_max_asteroids)
+        draw_debug(debug_velocity, debug_shooting, debug_bullets, debug_num_active_asteroids, debug_max_asteroids)
 
         rl.DrawCircleV(p1_rot, 10, rl.RED)
         rl.DrawCircleV(p2_rot, 10, rl.RED)
