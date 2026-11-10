@@ -1,5 +1,6 @@
 package main
 
+import "core:strconv"
 import rl "vendor:raylib"
 import la "core:math/linalg"
 import "core:math/rand"
@@ -851,15 +852,12 @@ simulate_game_over :: proc() -> GameState {
         BG_COLOR
     )
 
-    game_over_str := fmt.tprintf("GAME OVER\n\n%v\n\nPress Enter to Start", score)
-    game_over_text, err := strings.clone_to_cstring(game_over_str)
-    defer delete_cstring(game_over_text)
-    if err == nil {
-        x : f32 = (SCREEN_WIDTH / 2) - (score_bg.width / 2)
-        y : f32 = (SCREEN_HEIGHT / 2) - (score_bg.height / 2)
-        rl.DrawTextEx(main_font, game_over_text, {x, y}, 32, 0, rl.WHITE)
-        //draw_text("GAME OVER", {x, y},
-    }
+    x : f32 = SCREEN_WIDTH / 2
+    y : f32 = SCREEN_HEIGHT / 2
+    draw_text("GAME OVER", {x, y - 150}, main_font, 96, .MiddleCenter, rl.WHITE)
+    draw_text(fmt.tprintf("%v", score), {x, y}, main_font, 128, .MiddleCenter, rl.WHITE)
+    draw_text("Press Enter to Start", {x, y + 175}, main_font, 48, .MiddleCenter, rl.WHITE)
+
 
     rl.EndDrawing()
 
