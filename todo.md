@@ -1,8 +1,12 @@
 
 Current Tasks:
+2026-11-10
+- [ ] fix difficulty ramp
+- [x] safe spawning zone around player for asteroids
+
+2026-11-04
 - [x] change font and color to white
 - [x] center text better
-- [ ] fix difficulty ramp
 
 2026-11-02
 - [x] multiple inputs for 1 action e.g. Left arrow and A to turn left
@@ -56,8 +60,7 @@ essential:
 - [ ] compile to wasm and run in browser
 
 cleanup:
-- [ ] safe spawning zone around player for asteroids
-- [ ] better collision detection for asteroids
+- [ ] better collision detection for asteroids, use actual shape instead of circle
 
 juice:
 - [ ] particle system for thruster

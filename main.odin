@@ -405,19 +405,24 @@ spawn_asteroid :: proc(a: ^Asteroid, seed: u64, size: f32 = 0, split_pos: Vec2 =
     side := rand.int32_range(0, 4)
     x_vel := rand.float32_range(-2, 2)
     y_vel := rand.float32_range(-2, 2)
-    switch side {
-        case 0: // Top
-            a.pos = {rand.float32_range(0, SCREEN_WIDTH), 0 - a.size}
-            y_vel = rand.float32_range(1, 2)
-        case 1: // Right
-            a.pos = {SCREEN_WIDTH + a.size, rand.float32_range(0, SCREEN_HEIGHT)}
-            x_vel = rand.float32_range(-2, -1)
-        case 2: // Left
-            a.pos = {0 - a.size, rand.float32_range(0, SCREEN_HEIGHT)}
-            x_vel = rand.float32_range(1, 2)
-        case 3: // Bottom
-            a.pos = {rand.float32_range(0, SCREEN_WIDTH), SCREEN_HEIGHT + a.size}
-            y_vel = rand.float32_range(-2, -1)
+
+    // TODO: while loop for valid position
+    a.pos = player_pos
+    for la.distance(player_pos, a.pos) < 150 {
+        switch side {
+            case 0: // Top
+                a.pos = {rand.float32_range(0, SCREEN_WIDTH), 0 - a.size}
+                y_vel = rand.float32_range(1, 2)
+            case 1: // Right
+                a.pos = {SCREEN_WIDTH + a.size, rand.float32_range(0, SCREEN_HEIGHT)}
+                x_vel = rand.float32_range(-2, -1)
+            case 2: // Left
+                a.pos = {0 - a.size, rand.float32_range(0, SCREEN_HEIGHT)}
+                x_vel = rand.float32_range(1, 2)
+            case 3: // Bottom
+                a.pos = {rand.float32_range(0, SCREEN_WIDTH), SCREEN_HEIGHT + a.size}
+                y_vel = rand.float32_range(-2, -1)
+        }
     }
 
     t: f32 = (125 - a.size) / 25
@@ -794,6 +799,8 @@ simulate_in_game :: proc() -> GameState {
         rl.DrawCircleV(p1_rot, 10, rl.RED)
         rl.DrawCircleV(p2_rot, 10, rl.RED)
         rl.DrawCircleV(p3_rot, 10, rl.RED)
+
+        rl.DrawCircleLinesV(player_pos, 150, rl.BLUE)
 
         for &a in asteroids {
             if a.active {
