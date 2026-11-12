@@ -11,7 +11,9 @@ main :: proc() {
 
     game.init()
 
-    for game.simulate() {}
+    for game.should_run() {
+        game.simulate()
+    }
 
     game.fini()
 }

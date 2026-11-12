@@ -1,11 +1,11 @@
 package game
 
-import "core:strconv"
 import rl "vendor:raylib"
 import la "core:math/linalg"
 import "core:math/rand"
 import "core:strings"
 import "core:fmt"
+import "core:c"
 
 // --- TYPE DEF --- 
 Vec2 :: [2]f32
@@ -69,6 +69,7 @@ ASTEROID_CHUNK_TIME_TO_LIVE : f32 : 0.5
 
 // --- TOP LEVEL VARIABLES ---
 
+run: bool
 debug_mode := ODIN_DEBUG
 
 main_font : rl.Font
@@ -504,6 +505,9 @@ reset :: proc() {
 }
 
 init :: proc() {
+    run = true
+
+    rl.SetConfigFlags({.WINDOW_RESIZABLE, .VSYNC_HINT})
     rl.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Asterodins")
     rl.SetTargetFPS(60)
 
@@ -863,11 +867,7 @@ simulate_game_over :: proc() -> GameState {
     return .GameOver
 }
 
-simulate :: proc() -> bool {
-    if rl.WindowShouldClose() {
-        return false
-    }
-
+simulate :: proc() {
     switch current_state {
         case .StartScreen:
             current_state = simulate_start_screen()
@@ -876,10 +876,26 @@ simulate :: proc() -> bool {
         case .GameOver:
             current_state = simulate_game_over()
     }
-
-    return true
 }
 
 fini :: proc() {
     rl.CloseWindow()
+}
+
+
+// In a web build, this is called when browser changes size. Remove the
+// `rl.SetWindowSize` call if you don't want a resizable game.
+parent_window_size_changed :: proc(w, h: int) {
+	rl.SetWindowSize(c.int(w), c.int(h))
+}
+
+should_run :: proc() -> bool {
+	when ODIN_OS != .JS {
+		// Never run this proc in browser. It contains a 16 ms sleep on web!
+		if rl.WindowShouldClose() {
+			run = false
+		}
+	}
+
+	return run
 }
