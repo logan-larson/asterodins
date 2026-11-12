@@ -1,7 +1,10 @@
 
 Current Tasks:
+2026-11-12
+- [ ] compile to wasm and run in browser
+
 2026-11-10
-- [ ] fix difficulty ramp
+- [x] fix difficulty ramp
 - [x] safe spawning zone around player for asteroids
 
 2026-11-04
@@ -57,7 +60,6 @@ Prehistoric:
 
 Backlog
 essential:
-- [ ] compile to wasm and run in browser
 
 cleanup:
 - [ ] better collision detection for asteroids, use actual shape instead of circle

@@ -1,4 +1,4 @@
-package main
+package game
 
 import "core:strconv"
 import rl "vendor:raylib"
@@ -507,7 +507,7 @@ init :: proc() {
     rl.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Asterodins")
     rl.SetTargetFPS(60)
 
-    main_font = rl.LoadFont("./fonts/minecraftia/Minecraftia.ttf")
+    main_font = rl.LoadFont("assets/fonts/minecraftia/Minecraftia.ttf")
 }
 
 simulate_start_screen :: proc() -> GameState {
@@ -531,7 +531,7 @@ simulate_start_screen :: proc() -> GameState {
         score_bg,
         {
             (SCREEN_WIDTH / 2) - (score_bg.width / 2), 
-            (SCREEN_HEIGHT / 2) - (score_bg.height / 2)
+            (SCREEN_HEIGHT / 2) - (score_bg.height / 2),
         },
         0,
         BG_COLOR,
@@ -699,10 +699,9 @@ simulate_in_game :: proc() -> GameState {
 
             if rl.CheckCollisionPointCircle(p1_rot, a.pos, a.size) ||
                 rl.CheckCollisionPointCircle(p2_rot, a.pos, a.size) ||
-                rl.CheckCollisionPointCircle(p3_rot, a.pos, a.size)
-            {
+                rl.CheckCollisionPointCircle(p3_rot, a.pos, a.size) {
+
                 reset()
-                
                 return .GameOver
             }
         }
@@ -846,10 +845,10 @@ simulate_game_over :: proc() -> GameState {
         score_bg,
         {
             (SCREEN_WIDTH / 2) - (score_bg.width / 2), 
-            (SCREEN_HEIGHT / 2) - (score_bg.height / 2)
+            (SCREEN_HEIGHT / 2) - (score_bg.height / 2),
         },
         0,
-        BG_COLOR
+        BG_COLOR,
     )
 
     x : f32 = SCREEN_WIDTH / 2
@@ -883,12 +882,4 @@ simulate :: proc() -> bool {
 
 fini :: proc() {
     rl.CloseWindow()
-}
- 
-main :: proc() {
-    init()
-
-    for simulate() {}
-
-    fini()
 }
