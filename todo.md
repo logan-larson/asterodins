@@ -1,7 +1,14 @@
 
 Current Tasks:
+
+2026-11-17
+- [ ] game resolutions fixes on WASM build
+- [ ] 2D camera follow player
+- [ ] zoom out when moving faster
+
+
 2026-11-12
-- [ ] compile to wasm and run in browser
+- [x] compile to wasm and run in browser
 
 2026-11-10
 - [x] fix difficulty ramp
@@ -65,17 +72,14 @@ cleanup:
 - [ ] better collision detection for asteroids, use actual shape instead of circle
 
 juice:
+- [ ] sounds: shooting, asteroid collision, game over, start music
 - [ ] particle system for thruster
 - [ ] hand drawn fill to player and asteroids
-- [ ] sounds: shooting, asteroid collision, game over, start music
 
-- [ ] game resolutions, set in an options menu
 
 Extended Cut
 transition after point threshhold:
-- [ ] 2D camera follow player
 - [ ] infinite canvas and no screen wrap
-- [ ] zoom out when moving faster
 - [ ] show more in front of player based on velocity direction
 
 

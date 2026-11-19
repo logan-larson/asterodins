@@ -3,7 +3,6 @@ package game
 import rl "vendor:raylib"
 import la "core:math/linalg"
 import "core:math/rand"
-import "core:strings"
 import "core:fmt"
 import "core:c"
 
@@ -57,7 +56,7 @@ BG_COLOR : rl.Color : {37, 64, 159, 255}
 GRID_OFFSET :: 100
 
 PLAYER_SPEED: f32 = 7
-PLAYER_ROT_SPEED: f32 = 100
+PLAYER_ROT_SPEED: f32 = 150
 PLAYER_MAX_VEL: f32 = 5
 PLAYER_MAX_THRUSTER: f32 = 60
 
@@ -96,28 +95,30 @@ score : int = 0
 
 // --- RENDERING PROCS ---
 
-draw_grid :: proc(offset: int = GRID_OFFSET) {
-    num_lines_width := SCREEN_WIDTH / offset
-    num_lines_height := SCREEN_HEIGHT / offset
+draw_grid :: proc(offset: i32 = GRID_OFFSET) {
+    screen_width := rl.GetScreenWidth()
+    screen_height := rl.GetScreenHeight()
+    num_lines_width := screen_width / offset
+    num_lines_height := screen_height / offset
 
-    init_width_offset := (SCREEN_WIDTH % offset) / 2
-    init_height_offset := (SCREEN_HEIGHT % offset) / 2
+    init_width_offset := (screen_width % offset) / 2
+    init_height_offset := (screen_height % offset) / 2
     
     lines_width := make([dynamic]Line, 0, num_lines_width + 1)
     defer delete(lines_width)
     lines_height := make([dynamic]Line, 0, num_lines_height + 1)
     defer delete(lines_height)
 
-    for i := 0; i < cap(lines_width); i += 1 {
+    for i := i32(0); i < i32(cap(lines_width)); i += 1 {
         p1: Vec2 = {f32(init_width_offset) + f32(offset * i), 0}
-        p2: Vec2 = {f32(init_width_offset) + f32(offset * i), SCREEN_HEIGHT}
+        p2: Vec2 = {f32(init_width_offset) + f32(offset * i), f32(screen_height)}
         l: Line = {p1, p2}
         append(&lines_width, l)
     }
 
-    for i := 0; i < cap(lines_height); i += 1 {
+    for i := i32(0); i < i32(cap(lines_height)); i += 1 {
         p1: Vec2 = {0, f32(init_height_offset) + f32(offset * i)}
-        p2: Vec2 = {SCREEN_WIDTH,f32(init_height_offset) + f32(offset * i)}
+        p2: Vec2 = {f32(screen_width),f32(init_height_offset) + f32(offset * i)}
         l: Line = {p1, p2}
         append(&lines_height, l)
     }
@@ -190,8 +191,6 @@ draw_bullet :: proc {
 }
 
 draw_asteroid_raw :: proc(pos: Vec2, vel: Vec2, dir: f32, size: f32, seed: u64) {
-    asteroid_color : rl.Color = {255, 255, 255, 255}
-
     // create seeded generator
     def_rand_state := rand.create_u64(seed)
     rand_gen := rand.default_random_generator(&def_rand_state)
@@ -239,8 +238,6 @@ draw_asteroid :: proc {
 }
 
 draw_asteroid_chunk :: proc(pos: Vec2, vel: Vec2, dir: f32, size: f32, seed: u64, time_to_live: f32 = -99) {
-    asteroid_color : rl.Color = {255, 255, 255, 255}
-
     // create seeded generator
     def_rand_state := rand.create_u64(seed)
     rand_gen := rand.default_random_generator(&def_rand_state)
@@ -280,19 +277,15 @@ draw_asteroid_chunk :: proc(pos: Vec2, vel: Vec2, dir: f32, size: f32, seed: u64
     draw_lines(..lines[:])
 }
 
-draw_text :: proc(text: string, position: Vec2, font: Maybe(rl.Font) = nil, size: f32 = 16, anchor: Anchor = .TopLeft, color: rl.Color = rl.BLACK, spacing: f32 = 0) {
+draw_text :: proc(text: cstring, position: Vec2, font: Maybe(rl.Font) = nil, size: f32 = 16, anchor: Anchor = .TopLeft, color: rl.Color = rl.BLACK, spacing: f32 = 0) {
     // Get default font
     font_val, font_val_ok := font.(rl.Font)
     if !font_val_ok {
         font_val = rl.GetFontDefault()
     }
 
-    // Convert text to cstring
-    text_cstr, err := strings.clone_to_cstring(text)
-    defer delete_cstring(text_cstr)
-
     // Measure text
-    text_dim := rl.MeasureTextEx(font_val, text_cstr, size, spacing)
+    text_dim := rl.MeasureTextEx(font_val, text, size, spacing)
 
     // Set origin based on anchor and measurements
     pos: Vec2 = position
@@ -324,7 +317,7 @@ draw_text :: proc(text: string, position: Vec2, font: Maybe(rl.Font) = nil, size
     }
 
     // Draw text
-    rl.DrawTextEx(font_val, text_cstr, pos, size, spacing, color)
+    rl.DrawTextEx(font_val, text, pos, size, spacing, color)
 
     if debug_mode {
         rl.DrawCircleV(position, 10, rl.RED)
@@ -412,18 +405,18 @@ spawn_asteroid :: proc(a: ^Asteroid, seed: u64, size: f32 = 0, split_pos: Vec2 =
     a.pos = player_pos
     for la.distance(player_pos, a.pos) < 150 {
         switch side {
-            case 0: // Top
-                a.pos = {rand.float32_range(0, SCREEN_WIDTH), 0 - a.size}
-                y_vel = rand.float32_range(1, 2)
-            case 1: // Right
-                a.pos = {SCREEN_WIDTH + a.size, rand.float32_range(0, SCREEN_HEIGHT)}
-                x_vel = rand.float32_range(-2, -1)
-            case 2: // Left
-                a.pos = {0 - a.size, rand.float32_range(0, SCREEN_HEIGHT)}
-                x_vel = rand.float32_range(1, 2)
-            case 3: // Bottom
-                a.pos = {rand.float32_range(0, SCREEN_WIDTH), SCREEN_HEIGHT + a.size}
-                y_vel = rand.float32_range(-2, -1)
+        case 0: // Top
+            a.pos = {rand.float32_range(0, SCREEN_WIDTH), 0 - a.size}
+            y_vel = rand.float32_range(1, 2)
+        case 1: // Right
+            a.pos = {SCREEN_WIDTH + a.size, rand.float32_range(0, SCREEN_HEIGHT)}
+            x_vel = rand.float32_range(-2, -1)
+        case 2: // Left
+            a.pos = {0 - a.size, rand.float32_range(0, SCREEN_HEIGHT)}
+            x_vel = rand.float32_range(1, 2)
+        case 3: // Bottom
+            a.pos = {rand.float32_range(0, SCREEN_WIDTH), SCREEN_HEIGHT + a.size}
+            y_vel = rand.float32_range(-2, -1)
         }
     }
 
@@ -484,7 +477,7 @@ reset :: proc() {
         }
     }
 
-    for &a, i in asteroid_chunks {
+    for &a in asteroid_chunks {
         a.active = false
     }
 
@@ -507,7 +500,16 @@ reset :: proc() {
 init :: proc() {
     run = true
 
-    rl.SetConfigFlags({.WINDOW_RESIZABLE, .VSYNC_HINT})
+    config_flags: rl.ConfigFlags = {.WINDOW_RESIZABLE, .VSYNC_HINT}
+    when !ODIN_DEBUG {
+        // Borderless "fullscreen" for release builds only. In debug builds we stay
+        // a normal window: a TOPMOST window that's paused at a breakpoint can't
+        // repaint and will cover (and block input to) the debugger.
+        config_flags |= {.WINDOW_MAXIMIZED, .WINDOW_UNDECORATED, .WINDOW_TOPMOST}
+    }
+
+    rl.SetConfigFlags(config_flags)
+
     rl.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Asterodins")
     rl.SetTargetFPS(60)
 
@@ -656,8 +658,8 @@ simulate_in_game :: proc() -> GameState {
             for &b in bullets {
                 if b.active {
                     // both entities are active, check collision
-                    p2 : Vec2 = b.pos + la.normalize(b.vel) * BULLET_LENGTH
-                    if rl.CheckCollisionCircleLine(a.pos, a.size, b.pos, p2) {
+                    b_end: Vec2 = b.pos + la.normalize(b.vel) * BULLET_LENGTH
+                    if rl.CheckCollisionCircleLine(a.pos, a.size, b.pos, b_end) {
                         a.active = false // TODO: death/split animation and particles
                         b.active = false
                         //num_asteroids_spawned -= 1
@@ -711,7 +713,7 @@ simulate_in_game :: proc() -> GameState {
         }
     }
 
-    for &a, i in asteroid_chunks {
+    for &a in asteroid_chunks {
         a.pos += a.vel
 
         wrapped_pos := calculate_screen_wrap(a.pos, a.size)
@@ -768,7 +770,7 @@ simulate_in_game :: proc() -> GameState {
         }
     }
 
-    score_str := fmt.tprintf("Score: %v", score)
+    score_str := fmt.ctprintf("Score: %v", score)
     draw_text(score_str, {SCREEN_WIDTH / 2, 10}, main_font, 36, .TopCenter, rl.WHITE)
 
     // TODO: draw components of velocity vector
@@ -858,7 +860,7 @@ simulate_game_over :: proc() -> GameState {
     x : f32 = SCREEN_WIDTH / 2
     y : f32 = SCREEN_HEIGHT / 2
     draw_text("GAME OVER", {x, y - 150}, main_font, 96, .MiddleCenter, rl.WHITE)
-    draw_text(fmt.tprintf("%v", score), {x, y}, main_font, 128, .MiddleCenter, rl.WHITE)
+    draw_text(fmt.ctprintf("%v", score), {x, y}, main_font, 128, .MiddleCenter, rl.WHITE)
     draw_text("Press Enter to Start", {x, y + 175}, main_font, 48, .MiddleCenter, rl.WHITE)
 
 
@@ -869,12 +871,12 @@ simulate_game_over :: proc() -> GameState {
 
 simulate :: proc() {
     switch current_state {
-        case .StartScreen:
-            current_state = simulate_start_screen()
-        case .InGame:
-            current_state = simulate_in_game()
-        case .GameOver:
-            current_state = simulate_game_over()
+    case .StartScreen:
+        current_state = simulate_start_screen()
+    case .InGame:
+        current_state = simulate_in_game()
+    case .GameOver:
+        current_state = simulate_game_over()
     }
 }
 

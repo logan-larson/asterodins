@@ -1,0 +1,9 @@
+// raddbg 0.9.29 project file
+
+target:
+{
+  executable: "build/desktop/game_desktop.exe"
+  working_directory: "build/desktop"
+  enabled: 1
+}
+name: asterodins

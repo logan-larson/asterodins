@@ -22,6 +22,8 @@
 			padding-right: 0;
 			margin-left: auto;
 			margin-right: auto;
+            width: 100vw;
+            height: 100vh;
 			display: block;
 		}
 	</style>
@@ -69,7 +71,7 @@
 
 				function send_resize() {
 					let canvas = document.getElementById('canvas');
-					exports.web_window_size_changed(canvas.width, canvas.height);
+					exports.web_window_size_changed(canvas.clientWidth, canvas.clientHeight);
 				}
 
 				window.addEventListener('resize', (event) => {
