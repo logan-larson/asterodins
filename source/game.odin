@@ -1,5 +1,6 @@
 package game
 
+import "core:math"
 import rl "vendor:raylib"
 import la "core:math/linalg"
 import "core:math/rand"
@@ -48,8 +49,11 @@ Anchor :: enum {
 }
 
 // --- TOP LEVEL CONSTANTS --- 
-SCREEN_WIDTH :: 1280
-SCREEN_HEIGHT :: 720
+GAME_WIDTH :: 1920
+GAME_HEIGHT :: 1080
+
+INIT_WINDOW_WIDTH :: 1280
+INIT_WINDOW_HEIGHT :: 720
 
 BG_COLOR : rl.Color : {37, 64, 159, 255}
 
@@ -73,7 +77,9 @@ debug_mode := ODIN_DEBUG
 
 main_font : rl.Font
 
-player_pos : [2]f32 = {SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2}
+target: rl.RenderTexture2D
+
+player_pos : [2]f32 = {GAME_WIDTH / 2, GAME_HEIGHT / 2}
 player_dir : f32 = 0
 player_vel : Vec2 = {0, 0}
 
@@ -96,13 +102,11 @@ score : int = 0
 // --- RENDERING PROCS ---
 
 draw_grid :: proc(offset: i32 = GRID_OFFSET) {
-    screen_width := rl.GetScreenWidth()
-    screen_height := rl.GetScreenHeight()
-    num_lines_width := screen_width / offset
-    num_lines_height := screen_height / offset
+    num_lines_width := GAME_WIDTH / offset
+    num_lines_height := GAME_HEIGHT / offset
 
-    init_width_offset := (screen_width % offset) / 2
-    init_height_offset := (screen_height % offset) / 2
+    init_width_offset := (GAME_WIDTH % offset) / 2
+    init_height_offset := (GAME_HEIGHT % offset) / 2
     
     lines_width := make([dynamic]Line, 0, num_lines_width + 1)
     defer delete(lines_width)
@@ -111,14 +115,14 @@ draw_grid :: proc(offset: i32 = GRID_OFFSET) {
 
     for i := i32(0); i < i32(cap(lines_width)); i += 1 {
         p1: Vec2 = {f32(init_width_offset) + f32(offset * i), 0}
-        p2: Vec2 = {f32(init_width_offset) + f32(offset * i), f32(screen_height)}
+        p2: Vec2 = {f32(init_width_offset) + f32(offset * i), f32(GAME_HEIGHT)}
         l: Line = {p1, p2}
         append(&lines_width, l)
     }
 
     for i := i32(0); i < i32(cap(lines_height)); i += 1 {
         p1: Vec2 = {0, f32(init_height_offset) + f32(offset * i)}
-        p2: Vec2 = {f32(screen_width),f32(init_height_offset) + f32(offset * i)}
+        p2: Vec2 = {f32(GAME_WIDTH),f32(init_height_offset) + f32(offset * i)}
         l: Line = {p1, p2}
         append(&lines_height, l)
     }
@@ -337,19 +341,19 @@ calculate_screen_wrap :: proc(pos: Vec2, edge_buffer: f32 = 0) -> Vec2 {
     wrapped_pos := pos
 
     if pos.x < 0 - edge_buffer {
-        wrapped_pos.x = SCREEN_WIDTH + edge_buffer
-        wrapped_pos.y = SCREEN_HEIGHT - pos.y
-    } else if pos.x > SCREEN_WIDTH + edge_buffer {
+        wrapped_pos.x = GAME_WIDTH + edge_buffer
+        wrapped_pos.y = GAME_HEIGHT - pos.y
+    } else if pos.x > GAME_WIDTH + edge_buffer {
         wrapped_pos.x = 0 - edge_buffer
-        wrapped_pos.y = SCREEN_HEIGHT - pos.y
+        wrapped_pos.y = GAME_HEIGHT - pos.y
     }
 
     if pos.y < 0 - edge_buffer {
-        wrapped_pos.y = SCREEN_HEIGHT + edge_buffer
-        wrapped_pos.x = SCREEN_WIDTH - pos.x
-    } else if pos.y > SCREEN_HEIGHT + edge_buffer {
+        wrapped_pos.y = GAME_HEIGHT + edge_buffer
+        wrapped_pos.x = GAME_WIDTH - pos.x
+    } else if pos.y > GAME_HEIGHT + edge_buffer {
         wrapped_pos.y = 0 - edge_buffer
-        wrapped_pos.x = SCREEN_WIDTH - pos.x
+        wrapped_pos.x = GAME_WIDTH - pos.x
     }
 
     return wrapped_pos
@@ -358,13 +362,13 @@ calculate_screen_wrap :: proc(pos: Vec2, edge_buffer: f32 = 0) -> Vec2 {
 within_screen_bounds :: proc(pos: Vec2, edge_buffer: f32 = 0) -> bool {
     if pos.x < 0 - edge_buffer {
         return false
-    } else if pos.x > SCREEN_WIDTH + edge_buffer {
+    } else if pos.x > GAME_WIDTH + edge_buffer {
         return false
     }
 
     if pos.y < 0 - edge_buffer {
         return false
-    } else if pos.y > SCREEN_HEIGHT + edge_buffer {
+    } else if pos.y > GAME_HEIGHT + edge_buffer {
         return false
     }
     return true
@@ -406,16 +410,16 @@ spawn_asteroid :: proc(a: ^Asteroid, seed: u64, size: f32 = 0, split_pos: Vec2 =
     for la.distance(player_pos, a.pos) < 150 {
         switch side {
         case 0: // Top
-            a.pos = {rand.float32_range(0, SCREEN_WIDTH), 0 - a.size}
+            a.pos = {rand.float32_range(0, GAME_WIDTH), 0 - a.size}
             y_vel = rand.float32_range(1, 2)
         case 1: // Right
-            a.pos = {SCREEN_WIDTH + a.size, rand.float32_range(0, SCREEN_HEIGHT)}
+            a.pos = {GAME_WIDTH + a.size, rand.float32_range(0, GAME_HEIGHT)}
             x_vel = rand.float32_range(-2, -1)
         case 2: // Left
-            a.pos = {0 - a.size, rand.float32_range(0, SCREEN_HEIGHT)}
+            a.pos = {0 - a.size, rand.float32_range(0, GAME_HEIGHT)}
             x_vel = rand.float32_range(1, 2)
         case 3: // Bottom
-            a.pos = {rand.float32_range(0, SCREEN_WIDTH), SCREEN_HEIGHT + a.size}
+            a.pos = {rand.float32_range(0, GAME_WIDTH), GAME_HEIGHT + a.size}
             y_vel = rand.float32_range(-2, -1)
         }
     }
@@ -459,7 +463,7 @@ spawn_asteroid_chunk :: proc(a: ^Asteroid, seed: u64, size: f32 = 0, split_pos: 
 
 reset :: proc() {
     // What else needs to be reset??
-    player_pos = {SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2}
+    player_pos = {GAME_WIDTH / 2, GAME_HEIGHT / 2}
     player_dir = 0
     player_vel = {0, 0}
 
@@ -489,10 +493,23 @@ reset :: proc() {
         score = 0
     }
 
+    rl.BeginTextureMode(target)
+    draw_grid()
+    rl.EndTextureMode()
+
+    draw_target()
+}
+
+draw_target :: proc() {
     rl.BeginDrawing()
 
     rl.ClearBackground(BG_COLOR)
-    draw_grid()
+
+    scale := math.min(f32(rl.GetScreenWidth())/GAME_WIDTH, f32(rl.GetScreenHeight())/GAME_HEIGHT)
+
+    source: rl.Rectangle = { 0, 0, f32(target.texture.width), f32(-target.texture.height) }
+    dest: rl.Rectangle = { (f32(rl.GetScreenWidth()) - (GAME_WIDTH*scale))*0.5, (f32(rl.GetScreenHeight()) - (GAME_HEIGHT*scale))*0.5, GAME_WIDTH*scale, GAME_HEIGHT*scale }
+    rl.DrawTexturePro(target.texture, source, dest, { 0, 0 }, 0, rl.WHITE)
 
     rl.EndDrawing()
 }
@@ -510,10 +527,14 @@ init :: proc() {
 
     rl.SetConfigFlags(config_flags)
 
-    rl.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Asterodins")
+    rl.InitWindow(INIT_WINDOW_WIDTH, INIT_WINDOW_HEIGHT, "Asterodins")
     rl.SetTargetFPS(60)
 
     main_font = rl.LoadFont("assets/fonts/minecraftia/Minecraftia.ttf")
+
+    // set up render texture for gameplay
+    target = rl.LoadRenderTexture(GAME_WIDTH, GAME_HEIGHT) 
+    rl.SetTextureFilter(target.texture, .BILINEAR)
 }
 
 simulate_start_screen :: proc() -> GameState {
@@ -527,7 +548,7 @@ simulate_start_screen :: proc() -> GameState {
     // Update
 
     // Render
-    rl.BeginDrawing()
+    rl.BeginTextureMode(target)
     rl.ClearBackground(BG_COLOR)
 
     draw_grid()
@@ -536,18 +557,20 @@ simulate_start_screen :: proc() -> GameState {
     rl.DrawRectanglePro(
         score_bg,
         {
-            (SCREEN_WIDTH / 2) - (score_bg.width / 2), 
-            (SCREEN_HEIGHT / 2) - (score_bg.height / 2),
+            (GAME_WIDTH / 2) - (score_bg.width / 2), 
+            (GAME_HEIGHT / 2) - (score_bg.height / 2),
         },
         0,
         BG_COLOR,
     )
 
-    x : f32 = (SCREEN_WIDTH / 2)
-    y : f32 = (SCREEN_HEIGHT / 2)
+    x : f32 = (GAME_WIDTH / 2)
+    y : f32 = (GAME_HEIGHT / 2)
     draw_text("Press Enter to Start", {x, y}, main_font, 72, .MiddleCenter, rl.WHITE)
 
-    rl.EndDrawing()
+    rl.EndTextureMode()
+
+    draw_target()
 
     return .StartScreen
 }
@@ -745,7 +768,7 @@ simulate_in_game :: proc() -> GameState {
 
 
     // Render
-    rl.BeginDrawing()
+    rl.BeginTextureMode(target)
     rl.ClearBackground(BG_COLOR)
 
     draw_grid()
@@ -771,7 +794,7 @@ simulate_in_game :: proc() -> GameState {
     }
 
     score_str := fmt.ctprintf("Score: %v", score)
-    draw_text(score_str, {SCREEN_WIDTH / 2, 10}, main_font, 36, .TopCenter, rl.WHITE)
+    draw_text(score_str, {GAME_WIDTH / 2, 10}, main_font, 36, .TopCenter, rl.WHITE)
 
     // TODO: draw components of velocity vector
     debug_velocity: DebugStatement = {
@@ -825,7 +848,8 @@ simulate_in_game :: proc() -> GameState {
         }
     }
     
-    rl.EndDrawing()
+    rl.EndTextureMode()
+    draw_target()
 
     return .InGame
 }
@@ -841,7 +865,7 @@ simulate_game_over :: proc() -> GameState {
     // Update
 
     // Render
-    rl.BeginDrawing()
+    rl.BeginTextureMode(target)
     rl.ClearBackground(BG_COLOR)
 
     draw_grid()
@@ -850,21 +874,22 @@ simulate_game_over :: proc() -> GameState {
     rl.DrawRectanglePro(
         score_bg,
         {
-            (SCREEN_WIDTH / 2) - (score_bg.width / 2), 
-            (SCREEN_HEIGHT / 2) - (score_bg.height / 2),
+            (GAME_WIDTH / 2) - (score_bg.width / 2), 
+            (GAME_HEIGHT / 2) - (score_bg.height / 2),
         },
         0,
         BG_COLOR,
     )
 
-    x : f32 = SCREEN_WIDTH / 2
-    y : f32 = SCREEN_HEIGHT / 2
+    x : f32 = GAME_WIDTH / 2
+    y : f32 = GAME_HEIGHT / 2
     draw_text("GAME OVER", {x, y - 150}, main_font, 96, .MiddleCenter, rl.WHITE)
     draw_text(fmt.ctprintf("%v", score), {x, y}, main_font, 128, .MiddleCenter, rl.WHITE)
     draw_text("Press Enter to Start", {x, y + 175}, main_font, 48, .MiddleCenter, rl.WHITE)
 
 
-    rl.EndDrawing()
+    rl.EndTextureMode()
+    draw_target()
 
     return .GameOver
 }
@@ -881,6 +906,8 @@ simulate :: proc() {
 }
 
 fini :: proc() {
+    rl.UnloadFont(main_font)
+    rl.UnloadRenderTexture(target)
     rl.CloseWindow()
 }
 
