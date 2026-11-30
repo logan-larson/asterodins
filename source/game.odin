@@ -522,7 +522,7 @@ init :: proc() {
         // Borderless "fullscreen" for release builds only. In debug builds we stay
         // a normal window: a TOPMOST window that's paused at a breakpoint can't
         // repaint and will cover (and block input to) the debugger.
-        config_flags |= {.WINDOW_MAXIMIZED, .WINDOW_UNDECORATED, .WINDOW_TOPMOST}
+        config_flags |= {.WINDOW_UNDECORATED, .WINDOW_TOPMOST}
     }
 
     rl.SetConfigFlags(config_flags)
@@ -546,6 +546,9 @@ simulate_start_screen :: proc() -> GameState {
     }
 
     // Update
+    when !ODIN_DEBUG {
+        rl.SetWindowState({ .WINDOW_MAXIMIZED, .BORDERLESS_WINDOWED_MODE })
+    }
 
     // Render
     rl.BeginTextureMode(target)

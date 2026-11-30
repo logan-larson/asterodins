@@ -1,11 +1,14 @@
 
 Current Tasks:
 
-2026-11-17
-- [ ] game resolutions fixes on WASM build
+2026-11-30
+- [x] fix game resolution for desktop release
 - [ ] 2D camera follow player
+    - [ ] triggered by score threshold
 - [ ] zoom out when moving faster
 
+2026-11-17
+- [x] game resolutions fixes on WASM build
 
 2026-11-12
 - [x] compile to wasm and run in browser
