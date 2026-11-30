@@ -79,6 +79,8 @@ main_font : rl.Font
 
 target: rl.RenderTexture2D
 
+camera: rl.Camera2D
+
 player_pos : [2]f32 = {GAME_WIDTH / 2, GAME_HEIGHT / 2}
 player_dir : f32 = 0
 player_vel : Vec2 = {0, 0}
@@ -528,6 +530,10 @@ init :: proc() {
 
     main_font = rl.LoadFont("assets/fonts/minecraftia/Minecraftia.ttf")
 
+    camera.zoom = 1.0
+    //camera.offset = { f32(rl.GetRenderWidth() / 2), f32(rl.GetRenderHeight() / 2) }
+    camera.target = player_pos
+
     // set up render texture for gameplay
     target = rl.LoadRenderTexture(GAME_WIDTH, GAME_HEIGHT) 
     rl.SetTextureFilter(target.texture, .BILINEAR)
@@ -630,6 +636,15 @@ simulate_in_game :: proc() -> GameState {
     // Screen wrap player when out of bounds
     wrapped_player_pos := calculate_screen_wrap(player_pos)
     player_pos = wrapped_player_pos
+
+    camera.target = player_pos
+
+    //scale := math.min(f32(rl.GetScreenWidth())/GAME_WIDTH, f32(rl.GetScreenHeight())/GAME_HEIGHT)
+    //camera.offset = { () - (GAME_WIDTH*scale))*0.5, (f32(rl.GetScreenHeight()) - (GAME_HEIGHT*scale))*0.5 }
+    camera.offset = { f32(target.texture.width / 2), f32(target.texture.height / 2) }
+
+    //source: rl.Rectangle = { 0, 0, f32(target.texture.width), f32(-target.texture.height) }
+    //dest: rl.Rectangle = { (, , GAME_WIDTH*scale, GAME_HEIGHT*scale }
 
     // Shooting
     has_shot := false
@@ -770,6 +785,8 @@ simulate_in_game :: proc() -> GameState {
     rl.BeginTextureMode(target)
     rl.ClearBackground(BG_COLOR)
 
+    rl.BeginMode2D(camera)
+
     draw_grid()
 
     draw_player(player_pos, player_dir_rad, player_thruster)
@@ -791,6 +808,22 @@ simulate_in_game :: proc() -> GameState {
             draw_asteroid_chunk(a.pos, a.vel, a.dir, a.size, a.seed, a.time_to_live)
         }
     }
+
+    if debug_mode {
+        rl.DrawCircleV(p1_rot, 10, rl.RED)
+        rl.DrawCircleV(p2_rot, 10, rl.RED)
+        rl.DrawCircleV(p3_rot, 10, rl.RED)
+
+        rl.DrawCircleLinesV(player_pos, 150, rl.BLUE)
+
+        for &a in asteroids {
+            if a.active {
+                rl.DrawCircleLinesV(a.pos, a.size, rl.PINK)
+            }
+        }
+    }
+
+    rl.EndMode2D()
 
     score_str := fmt.ctprintf("Score: %v", score)
     draw_text(score_str, {GAME_WIDTH / 2, 10}, main_font, 36, .TopCenter, rl.WHITE)
@@ -833,19 +866,8 @@ simulate_in_game :: proc() -> GameState {
 
     if debug_mode {
         draw_debug(debug_velocity, debug_shooting, debug_bullets, debug_num_active_asteroids, debug_max_asteroids)
-
-        rl.DrawCircleV(p1_rot, 10, rl.RED)
-        rl.DrawCircleV(p2_rot, 10, rl.RED)
-        rl.DrawCircleV(p3_rot, 10, rl.RED)
-
-        rl.DrawCircleLinesV(player_pos, 150, rl.BLUE)
-
-        for &a in asteroids {
-            if a.active {
-                rl.DrawCircleLinesV(a.pos, a.size, rl.PINK)
-            }
-        }
     }
+
     
     rl.EndTextureMode()
     draw_target()
