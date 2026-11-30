@@ -342,18 +342,14 @@ calculate_screen_wrap :: proc(pos: Vec2, edge_buffer: f32 = 0) -> Vec2 {
 
     if pos.x < 0 - edge_buffer {
         wrapped_pos.x = GAME_WIDTH + edge_buffer
-        wrapped_pos.y = GAME_HEIGHT - pos.y
     } else if pos.x > GAME_WIDTH + edge_buffer {
         wrapped_pos.x = 0 - edge_buffer
-        wrapped_pos.y = GAME_HEIGHT - pos.y
     }
 
     if pos.y < 0 - edge_buffer {
         wrapped_pos.y = GAME_HEIGHT + edge_buffer
-        wrapped_pos.x = GAME_WIDTH - pos.x
     } else if pos.y > GAME_HEIGHT + edge_buffer {
         wrapped_pos.y = 0 - edge_buffer
-        wrapped_pos.x = GAME_WIDTH - pos.x
     }
 
     return wrapped_pos
