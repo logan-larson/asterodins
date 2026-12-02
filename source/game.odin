@@ -64,11 +64,16 @@ PLAYER_ROT_SPEED: f32 = 150
 PLAYER_MAX_VEL: f32 = 5
 PLAYER_MAX_THRUSTER: f32 = 60
 
+MAX_THRUSTER_CHUNKS :: 8
+DEFAULT_THRUSTER_CHUNK_SPAWN_TIME :: 0.1
+
 BULLET_VEL : f32 = 20
 BULLET_LENGTH : f32 : 25
 
 ASTEROID_MAX_ANG_VEL: f32 : 2
 ASTEROID_CHUNK_TIME_TO_LIVE : f32 : 0.5
+
+CAMERA_FOLLOW_SPEED: f32 = 5.0
 
 // --- TOP LEVEL VARIABLES ---
 
@@ -80,12 +85,17 @@ main_font : rl.Font
 target: rl.RenderTexture2D
 
 camera: rl.Camera2D
+infinite_mode: bool
 
 player_pos : [2]f32 = {GAME_WIDTH / 2, GAME_HEIGHT / 2}
 player_dir : f32 = 0
 player_vel : Vec2 = {0, 0}
 
 player_thruster: f32 = 0
+
+thruster_chunks: [50]Asteroid
+thruster_chunk_spawn_time: f32 = DEFAULT_THRUSTER_CHUNK_SPAWN_TIME
+num_thruster_chunks_active: i32
 
 bullets: [100]Bullet
 
@@ -141,14 +151,10 @@ draw_player :: proc(pos: Vec2, dir: f32, thruster: f32) {
     p3 : Vec2 = {(pos.x - 20), (pos.y + 25)}
     p4 : Vec2 = {(pos.x - 5), pos.y}
 
-    tp5 : Vec2 = {((pos.x - 5) - thruster), pos.y}
-
     p1_rot : Vec2 = apply_rotation(pos, p1, dir)
     p2_rot : Vec2 = apply_rotation(pos, p2, dir)
     p3_rot : Vec2 = apply_rotation(pos, p3, dir)
     p4_rot : Vec2 = apply_rotation(pos, p4, dir)
-
-    tp5_rot : Vec2 = apply_rotation(pos, tp5, dir)
 
     l1: Line = {p1_rot, p2_rot}
     l2: Line = {p2_rot, p4_rot}
@@ -160,17 +166,6 @@ draw_player :: proc(pos: Vec2, dir: f32, thruster: f32) {
     rl.DrawCircleV(p2_rot, 2.5, player_color)
     rl.DrawCircleV(p3_rot, 2.5, player_color)
     rl.DrawCircleV(p4_rot, 2.5, player_color)
-
-    if thruster > 0 {
-        t1: Vec2 = {(p2_rot.x + p4_rot.x) / 2, (p2_rot.y + p4_rot.y) / 2}
-        t2: Vec2 = {(p3_rot.x + p4_rot.x) / 2, (p3_rot.y + p4_rot.y) / 2}
-
-        tl1: Line = {t1, tp5_rot}
-        tl2: Line = {t2, tp5_rot}
-
-        draw_lines(tl1, tl2, color = player_color)
-        rl.DrawCircleV(tp5_rot, 2.5, player_color)
-    }
 }
 
 draw_lines :: proc(lines: ..Line, thickness: f32 = 5, color: rl.Color = {255, 255, 255, 255}) {
@@ -196,29 +191,33 @@ draw_bullet :: proc {
     draw_bullet_struct,
 }
 
-draw_asteroid_raw :: proc(pos: Vec2, vel: Vec2, dir: f32, size: f32, seed: u64) {
+get_asteroid_points :: proc(a: Asteroid) -> (points: [8]Vec2) {
     // create seeded generator
-    def_rand_state := rand.create_u64(seed)
+    def_rand_state := rand.create_u64(a.seed)
     rand_gen := rand.default_random_generator(&def_rand_state)
-
-    // set points around circle offset by random number
-    points: [8]Vec2
-    lines: [8]Line
 
     for &p, i in points {
         deg_offset := f32(i * 45)
-        rad_offset := la.to_radians(dir + deg_offset)
+        rad_offset := la.to_radians(a.dir + deg_offset)
 
         x_mult := la.cos(rad_offset)
         y_mult := la.sin(rad_offset)
 
         circ_offset := rand.float32_range(-20, 20, rand_gen)
 
-        x := x_mult * (size + circ_offset)
-        y := y_mult * (size + circ_offset)
+        x := x_mult * (a.size + circ_offset)
+        y := y_mult * (a.size + circ_offset)
          
-        p = {pos.x + x, pos.y + y}
+        p = {a.pos.x + x, a.pos.y + y}
+    }
+    return
+}
 
+draw_asteroid :: proc(a: Asteroid) {
+    points: [8]Vec2 = get_asteroid_points(a)
+    lines: [8]Line
+
+    for &p, i in points {
         // draw rounded corner
         rl.DrawCircleV(p, 2.5, rl.WHITE)
 
@@ -232,15 +231,6 @@ draw_asteroid_raw :: proc(pos: Vec2, vel: Vec2, dir: f32, size: f32, seed: u64) 
 
     // draw lines
     draw_lines(..lines[:])
-}
-
-draw_asteroid_struct :: proc(asteroid: Asteroid) {
-    draw_asteroid_raw(asteroid.pos, asteroid.vel, asteroid.dir, asteroid.size, asteroid.seed)
-}
-
-draw_asteroid :: proc {
-    draw_asteroid_raw,
-    draw_asteroid_struct,
 }
 
 draw_asteroid_chunk :: proc(pos: Vec2, vel: Vec2, dir: f32, size: f32, seed: u64, time_to_live: f32 = -99) {
@@ -459,6 +449,35 @@ spawn_asteroid_chunk :: proc(a: ^Asteroid, seed: u64, size: f32 = 0, split_pos: 
     a.active = true
 }
 
+spawn_thruster_chunk :: proc(a: ^Asteroid, seed: u64, size: f32 = 0, pos: Vec2 = {0,0}, dir: f32) {
+    if a.active == true {
+        return
+    }
+
+    // Split asteroid spawning
+    // IMPORTANT: Assumes position is passed in!!
+    a.size = size
+    x_vel := rand.float32_range(-0.5, 0.5)
+    y_vel := rand.float32_range(0, 4)
+        
+    dir_rad := la.to_radians(dir + 90)
+
+    vel_dir : Vec2
+    vel_dir.x = x_vel * la.cos(dir_rad) - y_vel * la.sin(dir_rad)
+    vel_dir.y = x_vel * la.sin(dir_rad) + y_vel * la.cos(dir_rad)
+
+    a.pos = pos + la.normalize(vel_dir) * 25
+
+    a.vel = la.normalize(vel_dir) * PLAYER_SPEED
+
+    a.ang_vel = rand.float32_range(-ASTEROID_MAX_ANG_VEL * 3, ASTEROID_MAX_ANG_VEL * 3)
+
+    a.seed = seed
+    a.time_to_live = ASTEROID_CHUNK_TIME_TO_LIVE
+
+    a.active = true
+}
+
 reset :: proc() {
     // What else needs to be reset??
     player_pos = {GAME_WIDTH / 2, GAME_HEIGHT / 2}
@@ -485,6 +504,10 @@ reset :: proc() {
 
     for &b in bullets {
         b.active = false
+    }
+
+    for &t in thruster_chunks {
+        t.active = false
     }
 
     if current_state != .InGame {
@@ -596,9 +619,6 @@ simulate_in_game :: proc() -> GameState {
     if rl.IsKeyDown(.UP) || rl.IsKeyDown(.W) {
         input.y += 1
     }
-    if rl.IsKeyDown(.DOWN) || rl.IsKeyDown(.S) {
-        input.y -= 1
-    }
     if rl.IsKeyDown(.LEFT) || rl.IsKeyDown(.A) {
         input.x -= 1
     }
@@ -637,7 +657,7 @@ simulate_in_game :: proc() -> GameState {
     wrapped_player_pos := calculate_screen_wrap(player_pos)
     player_pos = wrapped_player_pos
 
-    camera.target = player_pos
+    //camera.target = la.lerp(camera.target, player_pos, dt * CAMERA_FOLLOW_SPEED)
 
     //scale := math.min(f32(rl.GetScreenWidth())/GAME_WIDTH, f32(rl.GetScreenHeight())/GAME_HEIGHT)
     //camera.offset = { () - (GAME_WIDTH*scale))*0.5, (f32(rl.GetScreenHeight()) - (GAME_HEIGHT*scale))*0.5 }
@@ -692,11 +712,13 @@ simulate_in_game :: proc() -> GameState {
 
         // collision detection
         if a.active {
+            a_points := get_asteroid_points(a)
             for &b in bullets {
                 if b.active {
                     // both entities are active, check collision
                     b_end: Vec2 = b.pos + la.normalize(b.vel) * BULLET_LENGTH
-                    if rl.CheckCollisionCircleLine(a.pos, a.size, b.pos, b_end) {
+                    if rl.CheckCollisionPointPoly(b.pos, &a_points[0], 8) || rl.CheckCollisionPointPoly(b_end, &a_points[0], 8) {
+                    //if rl.CheckCollisionCircleLine(a.pos, a.size, b.pos, b_end) {
                         a.active = false // TODO: death/split animation and particles
                         b.active = false
                         //num_asteroids_spawned -= 1
@@ -740,10 +762,9 @@ simulate_in_game :: proc() -> GameState {
             }
 
 
-            if rl.CheckCollisionPointCircle(p1_rot, a.pos, a.size) ||
-                rl.CheckCollisionPointCircle(p2_rot, a.pos, a.size) ||
-                rl.CheckCollisionPointCircle(p3_rot, a.pos, a.size) {
-
+            if rl.CheckCollisionPointPoly(p1_rot, &a_points[0], 8) ||
+                rl.CheckCollisionPointPoly(p2_rot, &a_points[0], 8) ||
+                rl.CheckCollisionPointPoly(p3_rot, &a_points[0], 8) {
                 reset()
                 return .GameOver
             }
@@ -765,6 +786,22 @@ simulate_in_game :: proc() -> GameState {
         }
     }
 
+    for &t in thruster_chunks {
+        t.pos += t.vel
+
+        wrapped_pos := calculate_screen_wrap(t.pos, t.size)
+        t.pos = wrapped_pos
+
+        t.dir += t.ang_vel
+
+        t.time_to_live -= dt
+
+        if t.time_to_live < 0 && t.active {
+            t.active = false
+            num_thruster_chunks_active -= 1
+        }
+    }
+
 
     if input.y > 0 {
         player_thruster += 15 
@@ -778,6 +815,20 @@ simulate_in_game :: proc() -> GameState {
 
     if player_thruster > PLAYER_MAX_THRUSTER {
         player_thruster = PLAYER_MAX_THRUSTER
+    }
+
+    thruster_chunk_spawn_time -= dt
+
+    if player_thruster > 0 && thruster_chunk_spawn_time < 0 && num_thruster_chunks_active < MAX_THRUSTER_CHUNKS {
+        for &inactive_thruster, inactive_thruster_index in thruster_chunks {
+            if !inactive_thruster.active {
+                tc_size := rand.float32_range(10, 25)
+                spawn_thruster_chunk(&inactive_thruster, u64(inactive_thruster_index), tc_size, player_pos, player_dir)
+                num_thruster_chunks_active += 1
+                thruster_chunk_spawn_time = DEFAULT_THRUSTER_CHUNK_SPAWN_TIME
+                break
+            }
+        }
     }
 
 
@@ -806,6 +857,12 @@ simulate_in_game :: proc() -> GameState {
     for &a in asteroid_chunks {
         if a.active {
             draw_asteroid_chunk(a.pos, a.vel, a.dir, a.size, a.seed, a.time_to_live)
+        }
+    }
+
+    for &t in thruster_chunks {
+        if t.active {
+            draw_asteroid_chunk(t.pos, t.vel, t.dir, t.size, t.seed, t.time_to_live)
         }
     }
 
@@ -863,9 +920,13 @@ simulate_in_game :: proc() -> GameState {
         label = "Max Asteroids: ",
         value = i32(max_asteroids),
     }
+    debug_num_active_thruster_chunks: DebugStatement = {
+        label = "Num active TCs: ",
+        value = i32(num_thruster_chunks_active),
+    }
 
     if debug_mode {
-        draw_debug(debug_velocity, debug_shooting, debug_bullets, debug_num_active_asteroids, debug_max_asteroids)
+        draw_debug(debug_velocity, debug_shooting, debug_bullets, debug_num_active_asteroids, debug_max_asteroids, debug_num_active_thruster_chunks)
     }
 
     

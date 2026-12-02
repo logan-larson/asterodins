@@ -1,11 +1,12 @@
 
 Current Tasks:
 
+2026-12-01
+- [x] particle system for thruster
+- [x] better collision detection for asteroids, use actual shape instead of circle
+
 2026-11-30
 - [x] fix game resolution for desktop release
-- [ ] 2D camera follow player
-    - [ ] triggered by score threshold
-- [ ] zoom out when moving faster
 
 2026-11-17
 - [x] game resolutions fixes on WASM build
@@ -72,18 +73,20 @@ Backlog
 essential:
 
 cleanup:
-- [ ] better collision detection for asteroids, use actual shape instead of circle
 
 juice:
 - [ ] sounds: shooting, asteroid collision, game over, start music
-- [ ] particle system for thruster
 - [ ] hand drawn fill to player and asteroids
 
 
 Extended Cut
 transition after point threshhold:
-- [ ] infinite canvas and no screen wrap
 - [ ] show more in front of player based on velocity direction
+- [x] 2D camera follow player
+    - [ ] triggered by score threshold
+- [ ] zoom out when moving faster
+- [ ] infinite canvas and no screen wrap
+    - [ ] 
 
 
 
