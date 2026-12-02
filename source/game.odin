@@ -618,7 +618,8 @@ simulate_start_screen :: proc() -> GameState {
 
     x : f32 = (GAME_WIDTH / 2)
     y : f32 = (GAME_HEIGHT / 2)
-    draw_text("Press Enter to Start", {x, y}, main_font, 72, .MiddleCenter, rl.WHITE)
+    draw_text("ASTERODINS", {x, y-100}, main_font, 196, .MiddleCenter, rl.WHITE)
+    draw_text("Press Enter to Start", {x, y+200}, main_font, 72, .MiddleCenter, rl.WHITE)
 
     rl.EndTextureMode()
 
@@ -636,8 +637,10 @@ simulate_in_game :: proc() -> GameState {
     shooting: bool
 
 
-    if rl.IsKeyPressed(.GRAVE) {
-        debug_mode = !debug_mode
+    when ODIN_DEBUG {
+        if rl.IsKeyPressed(.GRAVE) {
+            debug_mode = !debug_mode
+        }
     }
 
     if rl.IsKeyDown(.UP) || rl.IsKeyDown(.W) {
