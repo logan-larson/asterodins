@@ -2,6 +2,7 @@
 Current Tasks:
 
 2026-12-01
+- [x] sounds: shooting, asteroid collision, game over, start music
 - [x] particle system for thruster
 - [x] better collision detection for asteroids, use actual shape instead of circle
 
@@ -75,7 +76,6 @@ essential:
 cleanup:
 
 juice:
-- [ ] sounds: shooting, asteroid collision, game over, start music
 - [ ] hand drawn fill to player and asteroids
 
 

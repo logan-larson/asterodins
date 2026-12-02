@@ -82,6 +82,15 @@ debug_mode := ODIN_DEBUG
 
 main_font : rl.Font
 
+shoot_sound: rl.Sound
+explosion_sound: rl.Sound
+thruster_sound: rl.Sound
+die_sound: rl.Sound
+
+music: rl.Music
+
+master_volume: f32 = 0.5
+
 target: rl.RenderTexture2D
 
 camera: rl.Camera2D
@@ -519,6 +528,8 @@ reset :: proc() {
     rl.EndTextureMode()
 
     draw_target()
+
+    rl.StopSound(thruster_sound)
 }
 
 draw_target :: proc() {
@@ -551,7 +562,20 @@ init :: proc() {
     rl.InitWindow(INIT_WINDOW_WIDTH, INIT_WINDOW_HEIGHT, "Asterodins")
     rl.SetTargetFPS(60)
 
+    rl.InitAudioDevice()
+
     main_font = rl.LoadFont("assets/fonts/minecraftia/Minecraftia.ttf")
+
+    shoot_sound = rl.LoadSound("assets/sounds/laser.wav")
+    explosion_sound = rl.LoadSound("assets/sounds/explosion.wav")
+    thruster_sound = rl.LoadSound("assets/sounds/thruster_loud.wav")
+    die_sound = rl.LoadSound("assets/sounds/die.wav")
+
+    music = rl.LoadMusicStream("assets/sounds/bg_music_take1.wav")
+
+    rl.SetMasterVolume(master_volume)
+
+    //rl.PlayMusicStream(music)
 
     camera.zoom = 1.0
     //camera.offset = { f32(rl.GetRenderWidth() / 2), f32(rl.GetRenderHeight() / 2) }
@@ -626,6 +650,17 @@ simulate_in_game :: proc() -> GameState {
         input.x += 1
     }
 
+    // volume controls
+    if rl.IsKeyPressed(.J) {
+        master_volume = master_volume > 0 ? master_volume - 0.25 : 0
+        rl.SetMasterVolume(master_volume)
+    }
+    if rl.IsKeyPressed(.K) {
+        master_volume = master_volume < 1 ? master_volume + 0.25 : 1
+        rl.SetMasterVolume(master_volume)
+    }
+
+
     // shooting input
     shooting = rl.IsKeyPressed(.SPACE)
 
@@ -685,6 +720,8 @@ simulate_in_game :: proc() -> GameState {
             b.vel.y = la.sin(player_dir_rad) * BULLET_VEL
 
             has_shot = true
+
+            rl.PlaySound(shoot_sound)
         }
     }
 
@@ -722,6 +759,8 @@ simulate_in_game :: proc() -> GameState {
                         a.active = false // TODO: death/split animation and particles
                         b.active = false
                         //num_asteroids_spawned -= 1
+
+                        rl.PlaySound(explosion_sound)
 
                         new_size := a.size - 30
 
@@ -766,6 +805,8 @@ simulate_in_game :: proc() -> GameState {
                 rl.CheckCollisionPointPoly(p2_rot, &a_points[0], 8) ||
                 rl.CheckCollisionPointPoly(p3_rot, &a_points[0], 8) {
                 reset()
+
+                rl.PlaySound(die_sound)
                 return .GameOver
             }
         }
@@ -804,8 +845,10 @@ simulate_in_game :: proc() -> GameState {
 
 
     if input.y > 0 {
+        if !rl.IsSoundPlaying(thruster_sound) do rl.PlaySound(thruster_sound)
         player_thruster += 15 
     } else { 
+        if rl.IsSoundPlaying(thruster_sound) do rl.StopSound(thruster_sound)
         player_thruster -= 15 
     }
 
@@ -924,9 +967,13 @@ simulate_in_game :: proc() -> GameState {
         label = "Num active TCs: ",
         value = i32(num_thruster_chunks_active),
     }
+    debug_master_volume: DebugStatement = {
+        label = "Volume: ",
+        value = f32(master_volume),
+    }
 
     if debug_mode {
-        draw_debug(debug_velocity, debug_shooting, debug_bullets, debug_num_active_asteroids, debug_max_asteroids, debug_num_active_thruster_chunks)
+        draw_debug(debug_velocity, debug_shooting, debug_bullets, debug_num_active_asteroids, debug_max_asteroids, debug_num_active_thruster_chunks, debug_master_volume)
     }
 
     
@@ -977,6 +1024,8 @@ simulate_game_over :: proc() -> GameState {
 }
 
 simulate :: proc() {
+    rl.UpdateMusicStream(music)
+
     switch current_state {
     case .StartScreen:
         current_state = simulate_start_screen()
@@ -990,6 +1039,16 @@ simulate :: proc() {
 fini :: proc() {
     rl.UnloadFont(main_font)
     rl.UnloadRenderTexture(target)
+
+    rl.UnloadMusicStream(music)
+
+    rl.UnloadSound(shoot_sound)
+    rl.UnloadSound(explosion_sound)
+    rl.UnloadSound(thruster_sound)
+    rl.UnloadSound(die_sound)
+
+    rl.CloseAudioDevice()
+
     rl.CloseWindow()
 }
 
